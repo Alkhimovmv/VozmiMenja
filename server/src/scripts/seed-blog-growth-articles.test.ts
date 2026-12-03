@@ -48,13 +48,28 @@ test('a second seed preserves timestamps for already refreshed articles', () => 
     ])
     expect(JSON.parse(sql('SELECT slug FROM article_writes'))).toEqual([{ slug: legacySlug }])
 
-    const decemberSlugs = ['kak-prosushit-divan-i-kover-posle-himchistki', 'kak-snyat-vertikalnoe-video-na-insta360-x5']
-    const decemberArticles = JSON.parse(sql(`SELECT slug, published, content FROM articles
-      WHERE slug IN ('${decemberSlugs.join("', '")}') ORDER BY slug`))
-    expect(decemberArticles).toEqual([
-      { slug: decemberSlugs[0], published: 1, content: expect.stringContaining('/booking?equipment=karcher-puzzi-8-1,sushilka-vacmaster') },
-      { slug: decemberSlugs[1], published: 1, content: expect.stringContaining('/booking?equipment=insta360-x5') },
-    ])
+    const decemberBookings: Record<string, string[]> = {
+      'kak-nastroit-jbl-partybox-dlya-rechi-i-muzyki': ['jbl-partybox-320,mikrofony-jbl', 'jbl-partybox-710,mikrofony-jbl'],
+      'kak-ochistit-ramy-i-steklo-okna-sc4-okami': ['okami-q75', 'karcher-sc4'],
+      'kak-prosushit-divan-i-kover-posle-himchistki': ['karcher-puzzi-8-1,sushilka-vacmaster'],
+      'kak-snyat-lyzhi-i-snoubord-na-gopro-hero13': ['gopro-13'],
+      'kak-snyat-obuchayushchee-video-na-dji-osmo-pocket-3': ['dji-osmo-pocket-3-creator-combo', 'dji-mic-2'],
+      'kak-snyat-vertikalnoe-video-na-insta360-x5': ['insta360-x5'],
+      'kak-vybrat-sredstvo-i-nasadku-dlya-karcher-puzzi': ['karcher-puzzi-8-1', 'karcher-puzzi-10-1'],
+      'karcher-wd5-meshok-i-filtr-dlya-suhoj-i-vlazhnoj-uborki': ['karcher-wd5'],
+    }
+    const decemberSlugs = Object.keys(decemberBookings)
+    const decemberArticles: { slug: string; published: number; content: string }[] = JSON.parse(sql(
+      `SELECT slug, published, content FROM articles WHERE slug IN ('${decemberSlugs.join("', '")}') ORDER BY slug`,
+    ))
+    expect(decemberArticles.map(({ slug, published }) => ({ slug, published }))).toEqual(
+      decemberSlugs.map((slug) => ({ slug, published: 1 })),
+    )
+    for (const { slug, content } of decemberArticles) {
+      for (const equipment of decemberBookings[slug]) {
+        expect(content).toContain(`/booking?equipment=${equipment})`)
+      }
+    }
 
     sql("UPDATE articles SET updated_at = '2020-01-01 00:00:00'")
     sql('DELETE FROM article_writes')
