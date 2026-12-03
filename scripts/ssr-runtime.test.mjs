@@ -108,6 +108,24 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-11-01T00:00:00.000Z',
   }
+  const categories = [
+    { path: '/arenda-pylesosov-moskva', name: equipment.category, heading: 'Аренда моющих пылесосов Karcher Puzzi', models: [
+      [equipment.slug, equipment.name], ['karcher-puzzi-10-1', 'Karcher Puzzi 10/1'],
+      ['karcher-wd5', 'Karcher WD5'], ['karcher-sc4', 'Karcher SC4'],
+      ['okami-q75', 'Okami Q75'], ['sushilka-vacmaster', 'Сушилка Vacmaster'],
+    ] },
+    { path: '/arenda-audiooborudovaniya-moskva', name: 'Аудиооборудование', heading: 'Аренда колонок JBL PartyBox', models: [
+      ['jbl-partybox-320', 'JBL PartyBox 320'], ['jbl-partybox-710', 'JBL PartyBox 710'],
+      ['mikrofony-jbl', 'Микрофоны JBL'], ['dji-mic-2', 'DJI Mic 2'],
+    ] },
+    { path: '/arenda-gopro-moskva', name: 'Камеры', heading: 'Аренда GoPro 13, Insta360 X5 и DJI Osmo Pocket 3', models: [
+      ['gopro-13', 'GoPro 13'], ['insta360-x5', 'Insta360 X5'],
+      ['dji-osmo-pocket-3-creator-combo', 'DJI Osmo Pocket 3 Creator Combo'],
+    ] },
+  ]
+  const catalog = categories.flatMap(({ name: category, models }) => models.map(([slug, name]) => ({
+    ...equipment, slug, name, category, id: slug,
+  })))
   const article = {
     id: 1,
     title: 'Как выбрать технику в аренду',
@@ -132,8 +150,14 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
 
     if (url.pathname === '/api/equipment/stats') return json({ success: true, data: { totalEquipment: 1, totalCategories: 1 } })
     if (url.pathname === '/api/equipment/categories/counts') return json({ success: true, data: { [equipment.category]: 1 } })
-    if (url.pathname === `/api/equipment/${equipment.id}`) return json({ success: true, data: equipment })
-    if (url.pathname === '/api/equipment') return json({ data: [equipment], total: 1, page: 1, limit: Number(url.searchParams.get('limit') || 12), totalPages: 1 })
+    const model = catalog.find((item) => url.pathname === `/api/equipment/${item.id}`)
+    if (model) return json({ success: true, data: model })
+    if (url.pathname === '/api/equipment') {
+      const category = url.searchParams.get('category')
+      const limit = Number(url.searchParams.get('limit') || 12)
+      const items = category ? catalog.filter((item) => item.category === category) : catalog
+      return json({ data: items.slice(0, limit), total: items.length, page: 1, limit, totalPages: Math.ceil(items.length / limit) })
+    }
     if (url.pathname === '/api/offices') return json({ success: true, data: [
       { id: 1, name: 'Волжская', address: 'Москва, Волжский бульвар, 51с15' },
       { id: 2, name: 'Динамо', address: 'Москва, улица Расковой, 1' },
@@ -238,6 +262,27 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.doesNotMatch(homeHtml, /Цены на аренду техники/)
 
   const htmlHead = (html) => html.split('</head>')[0]
+  for (const { path, heading, models } of categories) {
+    const categoryPage = await fetch(`${origin}${path}`)
+    const html = await categoryPage.text()
+    const selection = html.match(/<section[^>]*id="vybor-modeli"[^>]*>[\s\S]*?<\/section>/)?.[0]
+    assert.ok(selection?.includes(heading), `${path} should offer a choice of models in its initial HTML`)
+    assert.doesNotMatch(selection, /\/arenda-kamery-dlya-puteshestviya-vloga-moskva/)
+    for (const [slug, name] of models) {
+      assert.ok(selection.includes(`href="/equipment/${slug}"`), name)
+      assert.ok(selection.includes(`href="/booking?equipment=${slug}"`), `${name} preselected booking`)
+      const product = await fetch(`${origin}/equipment/${slug}`)
+      const productPageHtml = await product.text()
+      assert.match(productPageHtml, /data-equipment-selection-links/, `${name} recommendations`)
+      assert.ok(htmlHead(productPageHtml).includes('за сутки.'), `${name} daily rate in metadata`)
+    }
+  }
+  assert.match(productHtml, /data-equipment-selection-links[\s\S]*?href="\/equipment\/karcher-puzzi-10-1"/)
+
+  const washingPage = await fetch(`${origin}/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva`)
+  assert.ok((await washingPage.text()).includes('href="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat"'),
+    'the sofa cleaning page should link to the canonical Puzzi comparison')
+
   const homeTitle = htmlHead(homeHtml).match(/<title[^>]*>([^<]+)<\/title>/)?.[1]
   assert.match(homeTitle, /^Техника напрокат в Москве/)
   const utmHome = await fetch(`${origin}/?utm_source=yandex`)

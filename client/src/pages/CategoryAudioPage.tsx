@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useEquipment } from '../hooks/useEquipment'
 import EquipmentGrid from '../components/equipment/EquipmentGrid'
+import CatalogSelectionGuide from '../components/equipment/CatalogSelectionGuide'
 import SEO from '../components/SEO'
 import { Check, Mic, Music, Radio } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
@@ -65,33 +66,6 @@ export default function CategoryAudioPage() {
     { title: 'Выступление и тост', description: 'PartyBox и микрофон по наличию — для речи и поздравлений' },
   ]
 
-  const taskGuides = [
-    {
-      title: 'Записать интервью или видео',
-      description: 'Для чистой речи в кадре нужен внешний микрофон: особенно если вокруг шум, улица или большое помещение.',
-      equipmentHref: '/equipment/dji-mic-2',
-      equipmentLabel: 'DJI Mic 2',
-      guideHref: '/arenda-mikrofona-dlya-intervyu-moskva',
-      guideLabel: 'Микрофон для интервью',
-    },
-    {
-      title: 'Музыка для домашней вечеринки',
-      description: 'Для квартиры, небольшой дачи или камерной встречи подойдет мощная портативная колонка.',
-      equipmentHref: '/equipment/jbl-partybox-320',
-      equipmentLabel: 'JBL PartyBox 320',
-      guideHref: '/arenda-kolonki-dlya-vecherinki-moskva',
-      guideLabel: 'Колонка для вечеринки',
-    },
-    {
-      title: 'Сделать звук для большого события',
-      description: 'Для зала, танцев и громкой музыки лучше брать акустику с запасом мощности.',
-      equipmentHref: '/equipment/jbl-partybox-710',
-      equipmentLabel: 'JBL PartyBox 710',
-      guideHref: '/arenda-kolonki-dlya-vecherinki-moskva',
-      guideLabel: 'Колонка для вечеринки',
-    },
-  ]
-
   const partyBoxComparison = [
     { label: 'Квартира / небольшая дача', partybox320: 'Лучший выбор', partybox710: 'С запасом, если нужны танцы' },
     { label: '15–30 гостей', partybox320: 'Хватит для фона и обычной громкости', partybox710: 'Лучше для плотного звука' },
@@ -136,43 +110,13 @@ export default function CategoryAudioPage() {
         </div>
       </section>
 
+      <CatalogSelectionGuide path="/arenda-audiooborudovaniya-moskva" equipment={data?.data} />
+
       {/* Catalog */}
       <section id="catalog" className="py-12">
         <div className="container mx-auto px-4">
           <h2 className="text-2xl font-extrabold text-gray-900 mb-8">Аудиооборудование в аренду</h2>
           <EquipmentGrid equipment={data?.data || []} loading={isLoading} error={error?.message || null} />
-        </div>
-      </section>
-
-      <section className="py-12 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-8">
-            <div>
-              <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Подобрать звук под задачу</h2>
-              <p className="text-gray-500 text-sm max-w-2xl">
-                Начните с формата: запись речи, домашний праздник или событие с громкой музыкой.
-              </p>
-            </div>
-            <Link to="/blog" className="text-[#2563EB] text-sm font-semibold hover:underline">
-              Все статьи
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {taskGuides.map((guide) => (
-              <div key={guide.title} className="rounded-2xl border border-gray-100 bg-[#F8FAFC] p-5">
-                <h3 className="font-bold text-gray-900 mb-2">{guide.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">{guide.description}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Link to={guide.equipmentHref} className="px-3 py-2 bg-[#2563EB] text-white rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] transition-colors">
-                    {guide.equipmentLabel}
-                  </Link>
-                  <Link to={guide.guideHref} className="px-3 py-2 bg-white text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
-                    {guide.guideLabel}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

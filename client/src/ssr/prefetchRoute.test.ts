@@ -62,7 +62,7 @@ test('prefetches equipment details and related items', async () => {
     const result = await prefetchPublicRoute(queryClient, resolvePublicRoute('/equipment/karcher-puzzi-8-1'))
     assert.deepEqual(result, { status: 200 })
     assert.ok(queryClient.getQueryData(['equipment', 'karcher-puzzi-8-1']))
-    assert.ok(queryClient.getQueryData(['equipment', { limit: 3, category: 'Пылесосы' }]))
+    assert.ok(queryClient.getQueryData(['equipment', { limit: 12, category: 'Пылесосы' }]))
   } finally {
     Object.assign(apiClient, originals)
   }

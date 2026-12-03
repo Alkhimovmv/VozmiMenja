@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useEquipment } from '../hooks/useEquipment'
 import EquipmentGrid from '../components/equipment/EquipmentGrid'
+import CatalogSelectionGuide from '../components/equipment/CatalogSelectionGuide'
 import SEO from '../components/SEO'
 import { Check, Clock, Camera, Video, Zap } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
@@ -65,33 +66,6 @@ export default function CategoryCamerasPage() {
     },
   ]
 
-  const taskGuides = [
-    {
-      title: 'Снять активный отдых',
-      description: 'Для спорта, воды, креплений и динамики лучше подойдет GoPro с широким углом и стабилизацией.',
-      equipmentHref: '/equipment/gopro-13',
-      equipmentLabel: 'GoPro 13',
-      guideHref: '/blog/gopro-dlya-nachinayushchih-polnoe-rukovodstvo',
-      guideLabel: 'Гайд по GoPro',
-    },
-    {
-      title: 'Снять путешествие или влог',
-      description: 'Для прогулок, разговорных видео и Reels удобно взять компактную камеру со стабилизацией.',
-      equipmentHref: '/equipment/dji-osmo-pocket-3-creator-combo',
-      equipmentLabel: 'DJI Osmo Pocket 3',
-      guideHref: '/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360',
-      guideLabel: 'Камера для поездки',
-    },
-    {
-      title: 'Получить необычные ракурсы',
-      description: 'Для 360-видео, съемки одному и эффектных проходок подойдет Insta360.',
-      equipmentHref: '/equipment/insta360-x5',
-      equipmentLabel: 'Insta360 X5',
-      guideHref: '/blog/top-3-kamery-dlya-svadeb-2025',
-      guideLabel: 'Камеры для мероприятий',
-    },
-  ]
-
   const cameraComparison = [
     { task: 'Активный отдых, вода, крепления', gopro: 'Лучший выбор', osmo: 'Слабее для экстрима', insta360: 'Хорошо для необычных ракурсов' },
     { task: 'Влог, прогулка, речь в кадре', gopro: 'Можно, но звук лучше продумать', osmo: 'Лучший выбор', insta360: 'Можно, если нужен 360-эффект' },
@@ -136,43 +110,13 @@ export default function CategoryCamerasPage() {
         </div>
       </section>
 
+      <CatalogSelectionGuide path="/arenda-gopro-moskva" equipment={data?.data} />
+
       {/* Catalog */}
       <section id="catalog" className="py-12">
         <div className="container mx-auto px-4">
           <h2 className="text-2xl font-extrabold text-gray-900 mb-8">Камеры в аренду</h2>
           <EquipmentGrid equipment={data?.data || []} loading={isLoading} error={error?.message || null} />
-        </div>
-      </section>
-
-      <section className="py-12 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-8">
-            <div>
-              <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Подобрать камеру под съемку</h2>
-              <p className="text-gray-500 text-sm max-w-2xl">
-                Выберите сценарий, а не модель: так проще понять, какая камера даст нужную картинку.
-              </p>
-            </div>
-            <Link to="/blog" className="text-[#2563EB] text-sm font-semibold hover:underline">
-              Все статьи
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {taskGuides.map((guide) => (
-              <div key={guide.title} className="rounded-2xl border border-gray-100 bg-[#F8FAFC] p-5">
-                <h3 className="font-bold text-gray-900 mb-2">{guide.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">{guide.description}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Link to={guide.equipmentHref} className="px-3 py-2 bg-[#2563EB] text-white rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] transition-colors">
-                    {guide.equipmentLabel}
-                  </Link>
-                  <Link to={guide.guideHref} className="px-3 py-2 bg-white text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
-                    {guide.guideLabel}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -212,9 +156,6 @@ export default function CategoryCamerasPage() {
               </Link>
               <Link to="/arenda-tehniki-na-mesyac-moskva" className="px-4 py-2 bg-[#F8FAFC] text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
                 Камера на месяц — дешевле за сутки
-              </Link>
-              <Link to="/arenda-kamery-dlya-puteshestviya-vloga-moskva" className="px-4 py-2 bg-[#F8FAFC] text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
-                Камера для поездки и влога
               </Link>
             </div>
           </div>

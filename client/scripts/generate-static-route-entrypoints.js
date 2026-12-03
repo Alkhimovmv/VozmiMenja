@@ -191,6 +191,10 @@ const redirects = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content
 // Единый источник title/description/h1 статических маршрутов (src/content/seoMeta.json): его же читает
 // src/components/SEO.tsx, а h1 совпадает с заголовком страницы React, чтобы пререндер и рендер не расходились.
 const seoMeta = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/seoMeta.json'), 'utf8'))
+const catalogSelection = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/catalogSelection.json'), 'utf8'))
+const selectionBySlug = new Map(
+  Object.values(catalogSelection).flatMap((groups) => groups.flatMap((group) => group.models.map((model) => [model.slug, model]))),
+)
 for (const [route, meta] of Object.entries(seoMeta)) {
   staticSeo[route] = { ...staticSeo[route], ...meta }
 }
@@ -878,8 +882,12 @@ function buildProductSeo(route, item) {
     ? `Аренда ${item.name} в Москве — ${formatPrice(price)} ₽/сутки | ВозьмиМеня`
     : `Аренда ${item.name} в Москве | ВозьмиМеня`
   const longTermText = longTerm ? `, от ${formatPrice(longTerm.dailyPrice)} ₽/сутки при аренде от ${longTerm.days} суток` : ''
+  const selectedModel = selectionBySlug.get(item.slug)
+  const dailyDescription = `${item.name} в аренду в Москве: ${formatPrice(price)} ₽ за сутки`
   const description = price > 0
-    ? truncate(`${item.name} в аренду в Москве: ${formatPrice(price)} ₽ за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`, 200)
+    ? selectedModel
+      ? `${dailyDescription}. ${selectedModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
+      : truncate(`${dailyDescription}${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`, 200)
     : truncate(`Аренда ${item.name} в Москве. ${item.description || 'Проверенное оборудование, консультация, доставка и самовывоз.'}`, 165)
   const image = Array.isArray(item.images) && item.images.length > 0 ? absoluteUrl(item.images[0]) : undefined
   const productImages = Array.isArray(item.images) && item.images.length > 0
@@ -1284,6 +1292,23 @@ const topicHubs = [
 // Сценарная посадочная для карточки товара (по slug); тот же файл читает EquipmentDetailsPage.tsx.
 const productScenarioLinks = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/productScenarios.json'), 'utf8'))
 
+function catalogSelectionSection(route, remoteData) {
+  const groups = (catalogSelection[route] || []).map((group) => ({
+    ...group,
+    models: group.models.filter((model) => remoteData.equipmentBySlug.has(model.slug)),
+  })).filter((group) => group.models.length > 0)
+  if (!groups.length) return ''
+
+  const section = groups.map((group) => {
+    const models = group.models.map((model) => {
+      const slug = encodeURIComponent(model.slug)
+      return `<li><a href="/equipment/${slug}">${escapeHtml(model.label)}</a><p>${escapeHtml(model.fit)}</p><a href="/booking?equipment=${slug}" aria-label="Выбрать даты для ${escapeHtml(model.label)}">Выбрать даты →</a></li>`
+    }).join('')
+    return `<div><h2>${escapeHtml(group.title)}</h2><p>${escapeHtml(group.description)}</p><ul>${models}</ul>${linkList(group.links)}</div>`
+  }).join('')
+  return `<section id="vybor-modeli" aria-label="Выбор модели для аренды">${section}</section>`
+}
+
 // Гайды для посадочной: сначала статьи под её сценарий (по заголовку, тегам и slug), затем — по категории темы.
 function topicArticleLinks(remoteData, articleMatch, limit, scenarioMatch) {
   const articles = [...remoteData.articleBySlug.values()].filter((article) => article?.slug)
@@ -1349,6 +1374,13 @@ function buildProductBody(item, remoteData) {
     : []
   const related = productLinks(remoteData, (other) => other.id !== item.id && other.category === item.category, 6)
   const faq = productFaq(item)
+  const selectionLinks = (selectionBySlug.get(item.slug)?.related || []).flatMap((slug) => {
+    const model = selectionBySlug.get(slug)
+    return model && remoteData.equipmentBySlug.has(slug)
+      ? [{ href: `/equipment/${slug}`, label: model.label }]
+      : []
+  })
+  const decisionLinks = [...selectionLinks, ...(productScenarioLinks[item.slug] || [])]
   const sections = [
     productMainImageHtml(item),
     `<p>${escapeHtml(item.description || 'Проверенное оборудование для аренды в Москве.')}</p>`,
@@ -1357,7 +1389,7 @@ function buildProductBody(item, remoteData) {
     specs.length ? `<h2>Характеристики</h2><dl>${specs.map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>` : '',
     faqSection(faq),
     related.length ? `<h2>Похожие позиции</h2>${linkList(related)}` : '',
-    productScenarioLinks[item.slug] ? `<h2>Под задачу</h2>${linkList(productScenarioLinks[item.slug])}` : '',
+    decisionLinks.length ? `<div data-equipment-selection-links=""><h2>Сравнить или подобрать комплект</h2>${linkList(decisionLinks)}</div>` : '',
     `<h2>Как арендовать</h2><p>Выберите даты, оставьте заявку или напишите менеджеру. Мы подтвердим наличие, офис получения, доставку и комплект перед выдачей.</p>`,
   ].filter(Boolean)
 
@@ -1447,6 +1479,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
       articles.length ? `<h2>Гайды по выбору</h2>${linkList(articles.slice(0, 10))}` : '',
     ],
     '/arenda-pylesosov-moskva': [
+      catalogSelectionSection(route, remoteData),
       staticProductCatalog(cleaningProducts, 'Пылесосы и клининговая техника в аренду'),
       `<p>Для строительной пыли подходит WD5, для диванов и ковров — Karcher Puzzi, для плитки и кухни — пароочиститель SC4.</p>`,
     ],
@@ -1457,16 +1490,19 @@ function buildStaticRouteBody(route, meta, remoteData) {
     '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva': [
       scenarioPriceBlock('/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva', remoteData, 'Моющие пылесосы для текстиля: цены'),
       `<p>Karcher Puzzi помогает чистить диваны, ковры, матрасы и салон авто: подает раствор и сразу вытягивает влагу с грязью.</p>`,
+      `<p><a href="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat">Сравнение Karcher Puzzi 8/1 и 10/1</a></p>`,
     ],
     '/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva': [
       scenarioPriceBlock('/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva', remoteData, 'Пароочистители и клининг: цены'),
       `<p>Пароочиститель подходит для плитки, швов, кухни, ванной и финальной уборки без покупки техники ради одной задачи.</p>`,
     ],
     '/arenda-gopro-moskva': [
+      catalogSelectionSection(route, remoteData),
       staticProductCatalog(cameraProducts, 'Экшн-камеры в аренду'),
       `<p>GoPro удобна для спорта и воды, Insta360 — для 360-ракурсов, DJI Osmo Pocket — для влогов и плавной съемки с рук.</p>`,
     ],
     '/arenda-audiooborudovaniya-moskva': [
+      catalogSelectionSection(route, remoteData),
       staticProductCatalog(audioProducts, 'Колонки и микрофоны в аренду'),
       `<p>Колонки JBL PartyBox подходят для квартиры, дачи, праздника и небольшого мероприятия. Микрофоны помогают записать речь и интервью.</p>`,
     ],

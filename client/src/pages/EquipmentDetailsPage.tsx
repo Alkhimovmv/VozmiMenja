@@ -9,6 +9,7 @@ import SEO from '../components/SEO'
 import { ArrowLeft, Check, ChevronRight, Clock } from 'lucide-react'
 import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../lib/utils'
 import productScenarios from '../content/productScenarios.json'
+import { getCatalogSelectionModel } from '../content/catalogSelection'
 import { trackBookingFunnelStage, trackEvent } from '../lib/analytics'
 import { getLongTermDailyPrice, getOneDayPrice, getPricingRows, getPeriodPrice } from '../utils/pricing'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl, getWhatsAppUrl } from '../lib/contactLinks'
@@ -670,13 +671,12 @@ export default function EquipmentDetailsPage() {
   const [showBookingForm, setShowBookingForm] = useState(false)
 
   const equipment = data?.data
-  const scenarioLinks = (equipment?.slug && scenarioLinksBySlug[equipment.slug]) || []
   useEffect(() => {
     if (!equipment) return
     trackBookingFunnelStage('equipment_view', { equipmentId: equipment.id })
   }, [equipment])
   const { data: relatedData } = useEquipment(
-    equipment ? { limit: 3, category: equipment.category } : undefined
+    equipment ? { limit: 12, category: equipment.category } : undefined
   )
   const related = (relatedData?.data || []).filter((e) => e.id !== equipment?.id).slice(0, 3)
 
@@ -763,6 +763,13 @@ export default function EquipmentDetailsPage() {
   }
 
   const guidance = getEquipmentGuidance(equipment.category, equipment.name)
+  const selectionModel = getCatalogSelectionModel(equipment.slug)
+  const relatedSlugs = new Set(relatedData?.data.map((item) => item.slug))
+  const selectionLinks = (selectionModel?.related || []).flatMap((slug) => {
+    const model = getCatalogSelectionModel(slug)
+    return model && relatedSlugs.has(slug) ? [{ href: `/equipment/${slug}`, label: model.label }] : []
+  })
+  const scenarioLinks = equipment.slug ? scenarioLinksBySlug[equipment.slug] || [] : []
   const seoProfile = getEquipmentSeoProfile(equipment.slug)
   const displayedScenarios = seoProfile?.scenarios || guidance.scenarios
   const companionOffers = getCompanionOffers(equipment.category, equipment.name)
@@ -803,7 +810,9 @@ export default function EquipmentDetailsPage() {
   const longTermText = longTermPrice
     ? `, от ${formatPrice(longTermPrice.dailyPrice)}/сутки при аренде от ${longTermPrice.days} суток`
     : ''
-  const seoDescription = `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
+  const seoDescription = selectionModel && oneDayPrice > 0
+    ? `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки. ${selectionModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
+    : `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
   const seoKeywords = [
     seoProfile?.primaryQuery,
     ...(seoProfile?.aliases || []),
@@ -1022,13 +1031,16 @@ export default function EquipmentDetailsPage() {
                 </div>
               ))}
             </div>
-            {scenarioLinks.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-4">
-                {scenarioLinks.map((link) => (
-                  <Link key={link.href} to={link.href} className="text-sm font-semibold text-primary hover:underline">
-                    {link.label} →
-                  </Link>
-                ))}
+            {(selectionLinks.length > 0 || scenarioLinks.length > 0) && (
+              <div data-equipment-selection-links="" className="mt-4 border-t border-line pt-4">
+                <h3 className="mb-2 text-sm font-bold text-ink">Сравнить или подобрать комплект</h3>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {[...selectionLinks, ...scenarioLinks].map((link) => (
+                    <Link key={link.href} to={link.href} className="text-sm font-semibold text-primary hover:underline">
+                      {link.label} →
+                    </Link>
+                  ))}
+                </div>
               </div>
             )}
           </div>

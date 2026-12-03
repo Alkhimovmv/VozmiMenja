@@ -42,6 +42,7 @@ const karaoke = {
 }
 const bookingEquipment = [
   equipment,
+  { ...equipment, id: 'test-puzzi-10-1', slug: 'karcher-puzzi-10-1', name: 'Karcher Puzzi 10/1' },
   { ...equipment, id: 'test-jbl-partybox-320', slug: 'jbl-partybox-320', name: 'JBL Partybox 320', category: 'Аудиооборудование' },
   { ...equipment, id: 'jbl-partybox-wireless-microphones', slug: 'mikrofony-jbl', name: 'Микрофоны JBL', category: 'Аудиооборудование' },
 ]
@@ -84,13 +85,14 @@ const instrumentation = `<script>
   addEventListener('unhandledrejection', (event) => record(event.reason));
   const originalFetch = fetch.bind(window);
   window.fetch = async (...args) => {
+    const url = new URL(args[0] instanceof Request ? args[0].url : args[0], location.href);
+    const isLocalApi = url.origin === location.origin && url.pathname.startsWith('/api/');
     try {
       const response = await originalFetch(...args);
-      const url = String(args[0]);
-      if (url.includes('/api/') && !response.ok) record('API ' + response.status + ' ' + url);
+      if (isLocalApi && !response.ok) record('API ' + response.status + ' ' + url.pathname);
       return response;
     } catch (error) {
-      record(error);
+      if (isLocalApi) record(error);
       throw error;
     }
   };
@@ -101,6 +103,13 @@ const instrumentation = `<script>
   if (['test-article', 'test-karaoke'].includes(articleSlug)) {
     window.dataLayer ||= [];
     setTimeout(() => document.querySelector('a[href^="/booking?equipment="]')?.click(), 1000);
+  }
+  if (location.pathname === '/arenda-pylesosov-moskva' && new URLSearchParams(location.search).has('choose')) {
+    window.dataLayer ||= [];
+    setTimeout(() => {
+      document.documentElement.dataset.catalogFitsViewport = String(document.documentElement.scrollWidth <= innerWidth);
+      document.querySelector('#vybor-modeli a[href="/booking?equipment=karcher-puzzi-10-1"]')?.click();
+    }, 1000);
   }
   setTimeout(() => {
     document.documentElement.dataset.hydrationErrors = JSON.stringify(errors);
@@ -114,6 +123,7 @@ const instrumentation = `<script>
     const click = (window.dataLayer || []).find(item => item?.event === 'booking_cta_click');
     document.documentElement.dataset.bookingArticleSlug = click?.article_slug || '';
     document.documentElement.dataset.bookingEquipment = click?.equipment || '';
+    document.documentElement.dataset.bookingSource = click?.source || '';
   }, 3500);
 })();
 </script>`
@@ -130,8 +140,10 @@ function createGateway({ apiOrigin, ssrOrigin }) {
       const url = new URL(request.url || '/', 'http://127.0.0.1')
       if (url.pathname === '/__mobile-smoke') {
         response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        const articlePath = url.searchParams.get('kit') ? '/blog/test-karaoke' : '/blog/test-article'
-        response.end(`<!doctype html><iframe width="390" height="844" src="${articlePath}"></iframe><script>
+        const scenarioPath = url.searchParams.has('catalog')
+          ? '/arenda-pylesosov-moskva?choose'
+          : '/blog/test-karaoke'
+        response.end(`<!doctype html><iframe width="390" height="844" src="${scenarioPath}"></iframe><script>
           const frame = document.querySelector('iframe');
           let interval = setInterval(() => {
             const data = frame.contentDocument?.documentElement?.dataset;
@@ -202,6 +214,7 @@ async function dumpDom(url) {
       const child = spawn(chromePath, [
         '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
         '--disable-background-networking', '--disable-extensions', '--hide-scrollbars',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
         `--user-data-dir=${userDataDir}`, '--virtual-time-budget=5000', '--dump-dom', url,
       ], { stdio: ['ignore', 'pipe', 'pipe'] })
       let stdout = ''
@@ -287,6 +300,15 @@ async function main() {
       if (width) assert.equal(attribute(page, 'data-viewport-width'), width, url)
     }
 
+    const catalogBooking = await dumpDom(`${origin}/__mobile-smoke?catalog=1`)
+    assert.equal(attribute(catalogBooking, 'data-hydration-errors'), '[]')
+    assert.equal(attribute(catalogBooking, 'data-catalog-fits-viewport'), 'true')
+    assert.equal(attribute(catalogBooking, 'data-spa-path'), '/booking')
+    assert.equal(attribute(catalogBooking, 'data-viewport-width'), '390')
+    assert.equal(attribute(catalogBooking, 'data-booking-source'), 'catalog_selection')
+    assert.equal(attribute(catalogBooking, 'data-booking-equipment'), 'karcher-puzzi-10-1')
+    assert.equal(attribute(catalogBooking, 'data-booking-selected'), 'test-puzzi-10-1')
+
     for (const route of [
       '/arenda-karaoke-komplekta-moskva',
       '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva',
@@ -299,7 +321,7 @@ async function main() {
 
     const rssMb = process.memoryUsage().rss / 1024 / 1024
     assert.ok(rssMb < 256, `SSR smoke process exceeded 256MB RSS (${rssMb.toFixed(1)}MB)`)
-    process.stdout.write(`SSR hydration and article booking passed (Puzzi desktop, karaoke 390px, booking_cta_click); max local TTFB ${Math.max(...timings).toFixed(1)}ms; RSS ${rssMb.toFixed(1)}MB\n`)
+    process.stdout.write(`SSR hydration and booking passed (Puzzi article desktop, karaoke and Puzzi catalog at 390px, booking_cta_click); max local TTFB ${Math.max(...timings).toFixed(1)}ms; RSS ${rssMb.toFixed(1)}MB\n`)
   } finally {
     await Promise.all([close(gateway), close(ssr), close(api)])
     delete process.env.SSR_API_URL

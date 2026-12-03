@@ -1,0 +1,73 @@
+{
+  "/arenda-pylesosov-moskva": [
+    {
+      "title": "Аренда моющих пылесосов Karcher Puzzi",
+      "description": "Для диванов, ковров и салонов авто. Обе модели подают раствор и собирают его обратно. Выбирайте по объёму уборки и удобству переноски.",
+      "models": [
+        { "slug": "karcher-puzzi-8-1", "label": "Karcher Puzzi 8/1", "fit": "Для одного дивана, кресел, небольшого ковра или салона авто. Компактнее, если технику надо переносить.", "related": ["karcher-puzzi-10-1", "sushilka-vacmaster"] },
+        { "slug": "karcher-puzzi-10-1", "label": "Karcher Puzzi 10/1", "fit": "Для большой химчистки: нескольких ковров, комнат или офиса. Больший бак удобен при длительной работе.", "related": ["karcher-puzzi-8-1", "sushilka-vacmaster"] }
+      ],
+      "links": [
+        { "href": "/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva", "label": "Аренда для чистки дивана и ковра" },
+        { "href": "/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat", "label": "Подробнее о различиях Puzzi 8/1 и 10/1" }
+      ]
+    },
+    {
+      "title": "Техника для ремонта, плитки, окон и сушки",
+      "description": "Для сухого мусора, твёрдых поверхностей, мойки стёкол и сушки после химчистки.",
+      "models": [
+        { "slug": "karcher-wd5", "label": "Karcher WD5", "fit": "Для сухого мусора и сбора воды после ремонта. Тип пыли и подходящий фильтр уточните перед арендой.", "related": ["karcher-sc4", "karcher-puzzi-8-1"] },
+        { "slug": "karcher-sc4", "label": "Karcher SC4", "fit": "Для очистки паром плитки, швов, кухни и сантехники. Для экстракционной чистки текстиля выбирайте Puzzi.", "related": ["karcher-puzzi-8-1", "karcher-wd5"] },
+        { "slug": "okami-q75", "label": "Робот-мойщик окон Okami Q75", "fit": "Для окон и гладких стеклянных перегородок. До аренды проверьте, подходит ли форма окна, и где закрепить трос.", "related": ["karcher-sc4"] },
+        { "slug": "sushilka-vacmaster", "label": "Сушилка Vacmaster", "fit": "Для сушки дивана, матраса, ковра или пола после влажной чистки. Полезна в комплекте с Puzzi.", "related": ["karcher-puzzi-8-1", "karcher-puzzi-10-1"] }
+      ],
+      "links": [
+        { "href": "/arenda-stroitelnogo-pylesosa-posle-remonta-moskva", "label": "Уборка после ремонта" },
+        { "href": "/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva", "label": "Пароочиститель для плитки и кухни" },
+        { "href": "/blog/robot-mojshchik-okon-v-arendu-okami-q75", "label": "Как пользоваться мойщиком окон" }
+      ]
+    }
+  ],
+  "/arenda-audiooborudovaniya-moskva": [
+    {
+      "title": "Аренда колонок JBL PartyBox",
+      "description": "Сравните по площадке и питанию. Обе колонки можно взять вместе с двумя беспроводными микрофонами JBL для караоке.",
+      "models": [
+        { "slug": "jbl-partybox-320", "label": "JBL PartyBox 320", "fit": "Для квартиры, дачи или небольшой площадки. Работает от аккумулятора, когда рядом нет розетки.", "related": ["jbl-partybox-710", "mikrofony-jbl"] },
+        { "slug": "jbl-partybox-710", "label": "JBL PartyBox 710", "fit": "Для просторного зала, танцев и громкой музыки. Заранее проверьте розетку: колонка питается от сети.", "related": ["jbl-partybox-320", "mikrofony-jbl"] }
+      ],
+      "links": [
+        { "href": "/arenda-kolonki-dlya-vecherinki-moskva", "label": "Колонка для вечеринки" },
+        { "href": "/arenda-karaoke-komplekta-moskva", "label": "Комплект JBL с двумя микрофонами" }
+      ]
+    },
+    {
+      "title": "Микрофоны для караоке и записи речи",
+      "description": "Для воспроизведения голоса через колонку выбирайте JBL, для записи на телефон или камеру — DJI Mic 2.",
+      "models": [
+        { "slug": "mikrofony-jbl", "label": "Беспроводные микрофоны JBL", "fit": "Для караоке, ведущего и поздравлений. Подключаются через приёмник к совместимому микрофонному входу колонки.", "related": ["jbl-partybox-320", "jbl-partybox-710"] },
+        { "slug": "dji-mic-2", "label": "DJI Mic 2", "fit": "Для записи речи в интервью и видео. Сообщите модель камеры или телефона, чтобы проверить разъём и адаптер.", "related": [] }
+      ],
+      "links": [
+        { "href": "/arenda-karaoke-komplekta-moskva", "label": "Микрофоны для караоке" },
+        { "href": "/arenda-mikrofona-dlya-intervyu-moskva", "label": "Подобрать микрофон для интервью" }
+      ]
+    }
+  ],
+  "/arenda-gopro-moskva": [
+    {
+      "title": "Аренда GoPro 13, Insta360 X5 и DJI Osmo Pocket 3",
+      "description": "GoPro подходит для движения и креплений, Insta360 снимает всё вокруг, DJI Osmo Pocket удобна для плавного видео с рук.",
+      "models": [
+        { "slug": "gopro-13", "label": "GoPro HERO13 Black", "fit": "Для спорта, активной поездки и кадра от первого лица. Для съёмки на воде уточните нужное крепление и защиту.", "related": ["insta360-x5", "dji-osmo-pocket-3-creator-combo"] },
+        { "slug": "insta360-x5", "label": "Insta360 X5", "fit": "Для 360°-видео и съёмки в одиночку. Ракурс можно выбрать после записи, при монтаже.", "related": ["gopro-13", "dji-osmo-pocket-3-creator-combo"] },
+        { "slug": "dji-osmo-pocket-3-creator-combo", "label": "DJI Osmo Pocket 3 Creator Combo", "fit": "Для влога, речи в кадре и плавных проходок с рук. Механический стабилизатор удобен на прогулке.", "related": ["gopro-13", "insta360-x5"] }
+      ],
+      "links": [
+        { "href": "/blog/gopro-ili-insta360-chto-vzyat-dlya-poezdki-sporta-i-bloga", "label": "Сравнение GoPro и Insta360" },
+        { "href": "/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360", "label": "Как выбрать камеру для поездки и влога" },
+        { "href": "/arenda-mikrofona-dlya-intervyu-moskva", "label": "Микрофон для записи речи" }
+      ]
+    }
+  ]
+}

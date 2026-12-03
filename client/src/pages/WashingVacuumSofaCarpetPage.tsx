@@ -295,7 +295,7 @@ export default function WashingVacuumSofaCarpetPage() {
             <p className="mb-5 text-slate-600">
               Моющий пылесос нужен, когда грязь нужно извлечь из ткани и собрать влагу обратно. Для плитки и кухни чаще подходит пароочиститель, а не Puzzi.
             </p>
-            <Link to="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat-dlya-himchistki-divana" className="inline-flex items-center gap-2 font-bold text-[#1D4ED8] hover:underline">
+            <Link to="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat" className="inline-flex items-center gap-2 font-bold text-[#1D4ED8] hover:underline">
               Подробное сравнение Puzzi 8/1 и 10/1
               <ArrowRight className="h-4 w-4" />
             </Link>
