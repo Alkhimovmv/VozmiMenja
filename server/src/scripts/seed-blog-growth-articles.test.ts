@@ -48,6 +48,14 @@ test('a second seed preserves timestamps for already refreshed articles', () => 
     ])
     expect(JSON.parse(sql('SELECT slug FROM article_writes'))).toEqual([{ slug: legacySlug }])
 
+    const decemberSlugs = ['kak-prosushit-divan-i-kover-posle-himchistki', 'kak-snyat-vertikalnoe-video-na-insta360-x5']
+    const decemberArticles = JSON.parse(sql(`SELECT slug, published, content FROM articles
+      WHERE slug IN ('${decemberSlugs.join("', '")}') ORDER BY slug`))
+    expect(decemberArticles).toEqual([
+      { slug: decemberSlugs[0], published: 1, content: expect.stringContaining('/booking?equipment=karcher-puzzi-8-1,sushilka-vacmaster') },
+      { slug: decemberSlugs[1], published: 1, content: expect.stringContaining('/booking?equipment=insta360-x5') },
+    ])
+
     sql("UPDATE articles SET updated_at = '2020-01-01 00:00:00'")
     sql('DELETE FROM article_writes')
     seed()

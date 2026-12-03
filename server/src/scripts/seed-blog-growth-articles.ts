@@ -4,6 +4,7 @@ import { applyArticleRefresh } from '../domain/articleRefresh'
 import { DEFAULT_ARTICLE_AUTHOR, LEGACY_ARTICLE_AUTHOR } from '../domain/articleAuthor'
 import { novemberArticles } from './blog-articles-2026-11'
 import { novemberArticlesB } from './blog-articles-2026-11-b'
+import { decemberArticles } from './blog-articles-2026-12'
 import { articleFactRefreshes, BlogArticleFactRefresh } from './blog-article-fact-refresh-2026-11'
 
 const dbPath = process.env.DATABASE_PATH ? path.resolve(process.env.DATABASE_PATH) : path.join(__dirname, '../../database.sqlite')
@@ -366,7 +367,7 @@ Osmo Pocket стоит рассматривать, когда:
 
 Для спорта, воды, креплений и вида от первого лица выбирайте GoPro. Для поездки, блога, съемки себя и окружения - Insta360. Для спокойных разговорных видео - Osmo Pocket.
 
-Посмотрите [камеры в аренду](/arenda-gopro-moskva) или напишите в Telegram: подскажем, что взять под ваш маршрут, спорт, блог или съемку на несколько дней.`
+Посмотрите [камеры в аренду](/arenda-gopro-moskva) или напишите в Telegram: подскажем, что взять под ваш маршрут, спорт, блог или съемку на несколько дней. Если уже выбрали Insta360, посмотрите [как смонтировать вертикальный ролик с Insta360 X5](/blog/kak-snyat-vertikalnoe-video-na-insta360-x5).`
   },
   {
     title: 'Колонка для вечеринки: какую JBL PartyBox взять в аренду',
@@ -1008,7 +1009,7 @@ async function seedBlogGrowthArticles() {
       refreshesBySlug.set(refresh.slug, rules)
     }
 
-    for (const article of [...articles, ...novemberArticles, ...novemberArticlesB]) {
+    for (const article of [...articles, ...novemberArticles, ...novemberArticlesB, ...decemberArticles]) {
       // Сравниваем с БД окончательный текст, чтобы не перезаписывать его промежуточной версией.
       const text = refreshArticleText(article, refreshesBySlug.get(article.slug) || [])
       refreshesBySlug.delete(article.slug)
