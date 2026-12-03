@@ -9,6 +9,7 @@ import SEO from '../components/SEO'
 import { ArrowLeft, Check, ChevronRight, Clock } from 'lucide-react'
 import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../lib/utils'
 import productScenarios from '../content/productScenarios.json'
+import { getCatalogSelectionModel } from '../content/catalogSelection'
 import { trackBookingFunnelStage, trackEvent } from '../lib/analytics'
 import { getLongTermDailyPrice, getOneDayPrice, getPricingRows, getPeriodPrice } from '../utils/pricing'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl, getWhatsAppUrl } from '../lib/contactLinks'
@@ -670,13 +671,12 @@ export default function EquipmentDetailsPage() {
   const [showBookingForm, setShowBookingForm] = useState(false)
 
   const equipment = data?.data
-  const scenarioLinks = (equipment?.slug && scenarioLinksBySlug[equipment.slug]) || []
   useEffect(() => {
     if (!equipment) return
     trackBookingFunnelStage('equipment_view', { equipmentId: equipment.id })
   }, [equipment])
   const { data: relatedData } = useEquipment(
-    equipment ? { limit: 3, category: equipment.category } : undefined
+    equipment ? { limit: 12, category: equipment.category } : undefined
   )
   const related = (relatedData?.data || []).filter((e) => e.id !== equipment?.id).slice(0, 3)
 
@@ -763,6 +763,13 @@ export default function EquipmentDetailsPage() {
   }
 
   const guidance = getEquipmentGuidance(equipment.category, equipment.name)
+  const selectionModel = getCatalogSelectionModel(equipment.slug)
+  const relatedSlugs = new Set(relatedData?.data.map((item) => item.slug))
+  const selectionLinks = (selectionModel?.related || []).flatMap((slug) => {
+    const model = getCatalogSelectionModel(slug)
+    return model && relatedSlugs.has(slug) ? [{ href: `/equipment/${slug}`, label: model.label }] : []
+  })
+  const scenarioLinks = equipment.slug ? scenarioLinksBySlug[equipment.slug] || [] : []
   const seoProfile = getEquipmentSeoProfile(equipment.slug)
   const displayedScenarios = seoProfile?.scenarios || guidance.scenarios
   const companionOffers = getCompanionOffers(equipment.category, equipment.name)
@@ -799,11 +806,17 @@ export default function EquipmentDetailsPage() {
     })),
   }
   // Совпадает со статическим title из generate-static-route-entrypoints.js.
-  const seoTitle = `Аренда ${equipment.name} в Москве — ${formatPrice(oneDayPrice)}/сутки | ВозьмиМеня`
+  const displayName = selectionModel?.label || equipment.name
+  const rentalTitle = `Аренда ${selectionModel?.rentalName || equipment.name} в Москве`
+  const seoTitle = oneDayPrice > 0
+    ? `${rentalTitle} — ${formatPrice(oneDayPrice)}/сутки | ВозьмиМеня`
+    : `${rentalTitle} | ВозьмиМеня`
   const longTermText = longTermPrice
     ? `, от ${formatPrice(longTermPrice.dailyPrice)}/сутки при аренде от ${longTermPrice.days} суток`
     : ''
-  const seoDescription = `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
+  const seoDescription = selectionModel && oneDayPrice > 0
+    ? `${displayName} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки. ${selectionModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
+    : `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
   const seoKeywords = [
     seoProfile?.primaryQuery,
     ...(seoProfile?.aliases || []),
@@ -886,7 +899,7 @@ export default function EquipmentDetailsPage() {
           <div>
             {/* Title */}
             {/* Тот же H1 отдаёт пререндер (generate-static-route-entrypoints.js, buildProductBody). */}
-            <h1 className="text-3xl md:text-4xl font-bold text-ink mb-2">{equipment.name} в аренду</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-ink mb-2">{displayName} в аренду</h1>
             {seoProfile && (
               <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted">
                 {seoProfile.intro}
@@ -1022,13 +1035,16 @@ export default function EquipmentDetailsPage() {
                 </div>
               ))}
             </div>
-            {scenarioLinks.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-4">
-                {scenarioLinks.map((link) => (
-                  <Link key={link.href} to={link.href} className="text-sm font-semibold text-primary hover:underline">
-                    {link.label} →
-                  </Link>
-                ))}
+            {(selectionLinks.length > 0 || scenarioLinks.length > 0) && (
+              <div data-equipment-selection-links="" className="mt-4 border-t border-line pt-4">
+                <h3 className="mb-2 text-sm font-bold text-ink">Сравнить или подобрать комплект</h3>
+                <div className="flex flex-wrap gap-x-4 gap-y-2">
+                  {[...selectionLinks, ...scenarioLinks].map((link) => (
+                    <Link key={link.href} to={link.href} className="text-sm font-semibold text-primary hover:underline">
+                      {link.label} →
+                    </Link>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -1046,9 +1062,9 @@ export default function EquipmentDetailsPage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-line p-6">
-            <h2 className="text-xl font-bold text-ink mb-4">Что уточнить менеджеру</h2>
+            <h2 className="text-xl font-bold text-ink mb-4">Что проверить перед арендой</h2>
             <div className="space-y-3">
-              {guidance.questions.map((question) => (
+              {(selectionModel?.beforeBooking || guidance.questions).map((question) => (
                 <div key={question} className="flex items-center gap-2 text-sm text-muted">
                   <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                   {question}

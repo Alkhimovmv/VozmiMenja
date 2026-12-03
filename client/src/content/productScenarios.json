@@ -3,30 +3,50 @@
     {
       "href": "/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva",
       "label": "Химчистка дивана и ковра моющим пылесосом"
+    },
+    {
+      "href": "/blog/kak-vybrat-sredstvo-i-nasadku-dlya-karcher-puzzi",
+      "label": "Как выбрать средство и насадку для Puzzi"
     }
   ],
   "karcher-puzzi-10-1": [
     {
       "href": "/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva",
       "label": "Химчистка дивана и ковра моющим пылесосом"
+    },
+    {
+      "href": "/blog/kak-vybrat-sredstvo-i-nasadku-dlya-karcher-puzzi",
+      "label": "Как выбрать средство и насадку для Puzzi"
     }
   ],
   "karcher-wd5": [
     {
       "href": "/arenda-stroitelnogo-pylesosa-posle-remonta-moskva",
       "label": "Уборка после ремонта строительным пылесосом"
+    },
+    {
+      "href": "/blog/karcher-wd5-meshok-i-filtr-dlya-suhoj-i-vlazhnoj-uborki",
+      "label": "Мешок и фильтр для сухой и влажной уборки WD5"
     }
   ],
   "sushilka-vacmaster": [
     {
       "href": "/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva",
       "label": "Сушка после химчистки дивана и ковра"
+    },
+    {
+      "href": "/blog/kak-prosushit-divan-i-kover-posle-himchistki",
+      "label": "Как просушить диван и ковёр после химчистки"
     }
   ],
   "karcher-sc4": [
     {
       "href": "/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva",
       "label": "Пароочиститель для кухни, плитки и ванной"
+    },
+    {
+      "href": "/blog/kak-ochistit-ramy-i-steklo-okna-sc4-okami",
+      "label": "Как очистить стекло, рамы и плиточный подоконник"
     }
   ],
   "jbl-partybox-320": [
@@ -37,6 +57,10 @@
     {
       "href": "/arenda-karaoke-komplekta-moskva",
       "label": "Караоке-комплект с микрофонами"
+    },
+    {
+      "href": "/blog/kak-nastroit-jbl-partybox-dlya-rechi-i-muzyki",
+      "label": "Как настроить JBL для речи ведущего и музыки"
     }
   ],
   "jbl-partybox-710": [
@@ -47,42 +71,70 @@
     {
       "href": "/arenda-karaoke-komplekta-moskva",
       "label": "Караоке-комплект с микрофонами"
+    },
+    {
+      "href": "/blog/kak-nastroit-jbl-partybox-dlya-rechi-i-muzyki",
+      "label": "Как настроить JBL для речи ведущего и музыки"
     }
   ],
   "mikrofony-jbl": [
     {
       "href": "/arenda-karaoke-komplekta-moskva",
       "label": "Караоке-комплект с колонкой JBL PartyBox"
+    },
+    {
+      "href": "/blog/kak-nastroit-jbl-partybox-dlya-rechi-i-muzyki",
+      "label": "Как настроить JBL для речи ведущего и музыки"
     }
   ],
   "dji-mic-2": [
     {
       "href": "/arenda-mikrofona-dlya-intervyu-moskva",
       "label": "Микрофон для интервью и съёмки"
+    },
+    {
+      "href": "/blog/kak-snyat-obuchayushchee-video-na-dji-osmo-pocket-3",
+      "label": "Как снять урок на Osmo Pocket 3 с DJI Mic 2"
     }
   ],
   "okami-q75": [
     {
       "href": "/arenda-pylesosov-moskva",
       "label": "Техника для уборки дома"
+    },
+    {
+      "href": "/blog/kak-ochistit-ramy-i-steklo-okna-sc4-okami",
+      "label": "Как очистить стекло, рамы и плиточный подоконник"
     }
   ],
   "gopro-13": [
     {
       "href": "/arenda-gopro-moskva",
       "label": "Экшн-камера для спорта и путешествий"
+    },
+    {
+      "href": "/blog/kak-snyat-lyzhi-i-snoubord-na-gopro-hero13",
+      "label": "Как снять катание на лыжах и сноуборде"
     }
   ],
   "insta360-x5": [
     {
       "href": "/arenda-gopro-moskva",
       "label": "360-камера для поездки и необычных ракурсов"
+    },
+    {
+      "href": "/blog/kak-snyat-vertikalnoe-video-na-insta360-x5",
+      "label": "Как снять вертикальный ролик на Insta360 X5"
     }
   ],
   "dji-osmo-pocket-3-creator-combo": [
     {
       "href": "/arenda-gopro-moskva",
       "label": "Камера для влога и путешествия"
+    },
+    {
+      "href": "/blog/kak-snyat-obuchayushchee-video-na-dji-osmo-pocket-3",
+      "label": "Как снять урок на Osmo Pocket 3 с DJI Mic 2"
     }
   ]
 }

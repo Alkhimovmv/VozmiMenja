@@ -339,7 +339,7 @@ export default function InterviewMicrophoneRentalPage() {
               ['/arenda-audiooborudovaniya-moskva', 'Аренда аудиооборудования в Москве'],
               ['/arenda-gopro-moskva', 'Камеры для съемки в аренду'],
               ['/blog/dji-mic-2-dlya-intervyu-kak-zapisat-chistyj-zvuk-bez-studii', 'Как записать чистый звук без студии'],
-              ['/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-osmo-pocket-ili-insta360', 'Какую камеру взять для съемки'],
+              ['/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360', 'Какую камеру взять для съемки'],
               ['/faq', 'Частые вопросы по аренде'],
             ].map(([href, label]) => (
               <Link key={href} to={href} className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E6DCC8] bg-[#F5F1E8] px-5 py-4 text-sm font-bold text-slate-900 transition hover:border-[#D2B885] hover:bg-white">

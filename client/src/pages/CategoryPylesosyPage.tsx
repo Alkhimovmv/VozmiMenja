@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useEquipment } from '../hooks/useEquipment'
 import EquipmentGrid from '../components/equipment/EquipmentGrid'
+import CatalogSelectionGuide from '../components/equipment/CatalogSelectionGuide'
 import SEO from '../components/SEO'
 import HowItWorks from '../components/HowItWorks'
 import { Check, Star, Clock, Shield, Truck } from 'lucide-react'
@@ -53,44 +54,17 @@ export default function CategoryPylesosyPage() {
     {
       title: 'Строительные пылесосы',
       description: 'Мощные пылесосы для уборки строительного мусора, пыли, бетонной крошки. Идеально подходят для ремонта квартир, офисов, строительных объектов.',
-      features: ['Мощность 1200-2000 Вт', 'Объем бака 20-50 литров', 'HEPA фильтры'],
+      features: ['Сухой и влажный сбор', 'Фильтр и мешок под тип мусора'],
     },
     {
       title: 'Моющие пылесосы',
       description: 'Для влажной уборки и химчистки ковров, мебели, салонов автомобилей. Глубокая очистка с профессиональной химией.',
-      features: ['Функция распыления', 'Сбор воды', 'Для любых поверхностей'],
+      features: ['Распыление раствора', 'Сбор влаги из текстиля', 'Проверка ткани перед чисткой'],
     },
     {
       title: 'Пароочистители',
-      description: 'Профессиональная паровая очистка без химии. Идеально для дезинфекции, удаления жира, очистки сантехники и кафельной плитки.',
-      features: ['Температура пара до 150°C', 'Уничтожает 99.9% бактерий', 'Набор насадок в комплекте'],
-    },
-  ]
-
-  const taskGuides = [
-    {
-      title: 'Почистить диван или ковер',
-      description: 'Для глубокой влажной чистки мебели и ковров лучше смотреть моющие пылесосы Puzzi.',
-      equipmentHref: '/equipment/karcher-puzzi-8-1',
-      equipmentLabel: 'Karcher Puzzi 8/1',
-      guideHref: '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva',
-      guideLabel: 'Моющий пылесос для дивана',
-    },
-    {
-      title: 'Убрать после ремонта',
-      description: 'Для строительной пыли, мусора и влажной уборки нужен пылесос с запасом мощности и баком.',
-      equipmentHref: '/equipment/karcher-wd5',
-      equipmentLabel: 'Karcher WD5',
-      guideHref: '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva',
-      guideLabel: 'Пылесос после ремонта',
-    },
-    {
-      title: 'Очистить кухню, плитку или ванную',
-      description: 'Для твердых поверхностей, швов и сантехники лучше смотреть пароочиститель, а не Puzzi.',
-      equipmentHref: '/equipment/karcher-sc4',
-      equipmentLabel: 'Karcher SC4',
-      guideHref: '/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva',
-      guideLabel: 'Пароочиститель для кухни',
+      description: 'Паровая очистка плитки, швов, сантехники и твёрдых поверхностей, которым разрешена обработка паром.',
+      features: ['Горячий пар', 'Насадки для разных участков'],
     },
   ]
 
@@ -146,43 +120,13 @@ export default function CategoryPylesosyPage() {
         </div>
       </section>
 
+      <CatalogSelectionGuide path="/arenda-pylesosov-moskva" equipment={data?.data} />
+
       {/* Catalog */}
       <section id="catalog" className="py-12">
         <div className="container mx-auto px-4">
           <h2 className="text-2xl font-extrabold text-gray-900 mb-8">Оборудование для уборки в аренду</h2>
           <EquipmentGrid equipment={data?.data || []} loading={isLoading} error={error?.message || null} />
-        </div>
-      </section>
-
-      <section className="py-12 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-8">
-            <div>
-              <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Подобрать пылесос под задачу</h2>
-              <p className="text-gray-500 text-sm max-w-2xl">
-                Если не хочется разбираться в моделях, начните со сценария: мебель, ремонт или профессиональная уборка.
-              </p>
-            </div>
-            <Link to="/blog" className="text-[#2563EB] text-sm font-semibold hover:underline">
-              Все статьи
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {taskGuides.map((guide) => (
-              <div key={guide.title} className="rounded-2xl border border-gray-100 bg-[#F8FAFC] p-5">
-                <h3 className="font-bold text-gray-900 mb-2">{guide.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">{guide.description}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Link to={guide.equipmentHref} className="px-3 py-2 bg-[#2563EB] text-white rounded-xl text-sm font-semibold hover:bg-[#1D4ED8] transition-colors">
-                    {guide.equipmentLabel}
-                  </Link>
-                  <Link to={guide.guideHref} className="px-3 py-2 bg-white text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
-                    {guide.guideLabel}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -216,6 +160,9 @@ export default function CategoryPylesosyPage() {
               </Link>
               <Link to="/equipment/karcher-puzzi-8-1" className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors">
                 Puzzi 8/1
+              </Link>
+              <Link to="/equipment/karcher-puzzi-10-1" className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors">
+                Puzzi 10/1
               </Link>
               <Link to="/equipment/karcher-sc4" className="px-4 py-2 bg-[#F8FAFC] text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
                 Karcher SC4

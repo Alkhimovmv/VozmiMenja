@@ -15,6 +15,13 @@ test('every frontend redirect is a permanent Nginx redirect that preserves query
   ])
   const redirects = JSON.parse(redirectsText)
 
+  assert.equal(redirects['/blog/kak-pochistit-divan-i-kover-doma-kogda-nuzhen-moyushchij-pylesos'],
+    '/blog/kak-pochistit-divan-i-kover-moyushchim-pylesosom')
+  assert.equal(redirects['/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-osmo-pocket-ili-insta360'],
+    '/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360')
+  assert.equal(redirects['/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat-dlya-himchistki-divana'],
+    '/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat')
+
   for (const [source, target] of Object.entries(redirects)) {
     const location = config.match(
       new RegExp(`location\\s*=\\s*${escapeRegExp(source)}\\s*\\{([^}]*)\\}`),
@@ -36,12 +43,17 @@ test('public HTML uses SSR microcache with a static failure fallback', async () 
   assert.match(config, /proxy_cache_valid\s+200\s+60s;/)
   assert.match(config, /proxy_cache_key\s+"\$scheme\$request_method\$host\$uri";/)
   assert.doesNotMatch(config, /proxy_cache_key[^;]*(?:\$args|\$request_uri)/)
-  assert.match(config, /map\s+\$uri\s+\$ssr_cache_bypass\s*\{[\s\S]*~\^\/booking\(\?:\/success\)\?\$/)
+  const cacheBypass = config.match(/map\s+"\$uri:\$args"\s+\$ssr_cache_bypass\s*\{([^}]*)\}/)
+  assert.ok(cacheBypass, 'cache bypass must distinguish query variants of the home route')
+  assert.match(cacheBypass[1], /~\^\/booking\(\?:\/success\)\?:\s+1;/)
+  assert.match(cacheBypass[1], /~\^\/:\.\+\s+1;/, 'a root query may change the rendered title and canonical')
 
   const publicLocation = [...config.matchAll(/location\s+\/\s*\{([\s\S]*?)\n\s*\}/g)]
     .find((match) => match[1].includes('proxy_pass'))
   assert.ok(publicLocation, 'public location must exist')
   assert.match(publicLocation[1], /proxy_pass\s+http:\/\/vozmimenya_ssr;/)
+  assert.match(publicLocation[1], /proxy_cache_bypass\s+\$ssr_cache_bypass;/)
+  assert.match(publicLocation[1], /proxy_no_cache\s+\$ssr_cache_bypass;/)
   assert.match(publicLocation[1], /proxy_intercept_errors\s+on;/)
   assert.match(publicLocation[1], /error_page\s+502\s+503\s+504\s+=\s+@static_fallback;/)
   assert.match(publicLocation[1], /proxy_cache_use_stale[^;]*timeout[^;]*http_500[^;]*http_504;/)

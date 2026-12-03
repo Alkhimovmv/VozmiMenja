@@ -27,7 +27,12 @@ export async function renderPage(url: string): Promise<SsrPageResult> {
   if (route.kind === 'admin') return { type: 'admin', status: 404 }
 
   const queryClient = createAppQueryClient(true)
-  const { status } = await prefetchPublicRoute(queryClient, route)
+  const prefetched = await prefetchPublicRoute(queryClient, route)
+  if (prefetched.status === 301) {
+    const { search, hash } = new URL(url, 'https://vozmimenya.ru')
+    return { type: 'redirect', status: 301, location: `${prefetched.pathname}${search}${hash}` }
+  }
+  const { status } = prefetched
   const nowIso = new Date().toISOString()
   const helmetContext: { helmet?: HelmetServerState } = {}
   const rendered = await renderBufferedStream(

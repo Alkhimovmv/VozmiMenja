@@ -12,14 +12,17 @@ const categoryByPath: Record<string, string> = {
 export async function prefetchPublicRoute(
   queryClient: QueryClient,
   route: PublicRoute,
-): Promise<{ status: 200 | 404 }> {
+): Promise<{ status: 200 | 404 } | { status: 301; pathname: string }> {
   if (route.kind === 'not-found') return { status: 404 }
   if (route.kind === 'admin' || route.kind === 'redirect') return { status: 200 }
 
   if (route.kind === 'equipment') {
     const response = await queryClient.fetchQuery(equipmentQueries.detail(route.id))
     if (!response?.success || !response.data) return { status: 404 }
-    await queryClient.fetchQuery(equipmentQueries.list({ limit: 3, category: response.data.category }))
+    if (response.data.slug && route.id !== response.data.slug) {
+      return { status: 301, pathname: `/equipment/${encodeURIComponent(response.data.slug)}` }
+    }
+    await queryClient.fetchQuery(equipmentQueries.list({ limit: 12, category: response.data.category }))
     return { status: 200 }
   }
 

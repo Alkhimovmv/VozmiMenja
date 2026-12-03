@@ -7,6 +7,7 @@ import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribut
 import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
 import faqContent from '../content/faq.json'
 import seoMeta from '../content/seoMeta.json'
+import carCleaning from '../content/washingVacuumCar.json'
 import HeroPriceCta from '../components/HeroPriceCta'
 
 const pageUrl = 'https://vozmimenya.ru/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva'
@@ -63,10 +64,9 @@ const scenarioCards = [
   {
     title: 'Салон автомобиля',
     text: 'Сиденья, коврики и текстильные зоны удобнее чистить моющим пылесосом, а не бытовой щеткой.',
-    result: 'Подобрать в Telegram',
-    href: getTelegramUrl(),
+    result: 'Выбрать пылесос для авто',
+    href: '#himchistka-avto',
     icon: Sparkles,
-    external: true,
   },
   {
     title: 'Плитка и твердые поверхности',
@@ -259,11 +259,11 @@ export default function WashingVacuumSofaCarpetPage() {
                 </>
               )
 
-              return card.external ? (
-                <a key={card.title} href={href} target="_blank" rel="noopener noreferrer" onClick={() => handleTelegramClick('washing_vacuum_scenario_auto')} className={className}>
-                  {content}
-                </a>
-              ) : (
+              if (href?.startsWith('#')) {
+                return <a key={card.title} href={href} className={className}>{content}</a>
+              }
+
+              return (
                 <Link
                   key={card.title}
                   to={href || '/'}
@@ -281,6 +281,35 @@ export default function WashingVacuumSofaCarpetPage() {
         </div>
       </section>
 
+      <section id="himchistka-avto" className="scroll-mt-24 bg-white py-10">
+        <div className="container mx-auto px-4">
+          <h2 className="mb-3 text-2xl font-extrabold md:text-3xl">{carCleaning.title}</h2>
+          <p className="max-w-3xl text-sm leading-6 text-slate-600">{carCleaning.description}</p>
+          <div className="my-4 grid max-w-3xl gap-3 sm:grid-cols-2">
+            {puzziBookingItems.map(({ equipment }) => {
+              const model = carCleaning.models[equipment]
+              return (
+                <div key={equipment} className="rounded-2xl border border-[#E6DDCA] bg-[#F7F3EA] p-4">
+                  <Link to={`/equipment/${equipment}`} className="font-bold text-slate-900 underline underline-offset-4">
+                    {model.label}
+                  </Link>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{model.fit}</p>
+                  <Link
+                    to={getPuzziBookingHref(equipment)}
+                    onClick={() => trackEvent('booking_cta_click', { source: 'washing_vacuum_car', equipment })}
+                    aria-label={`Выбрать даты для ${model.label}`}
+                    className="mt-2 inline-flex min-h-10 items-center text-sm font-bold text-[#1D4ED8] hover:underline"
+                  >
+                    Выбрать даты →
+                  </Link>
+                </div>
+              )
+            })}
+          </div>
+          <Link to={carCleaning.guide.href} className="text-sm font-bold text-[#1D4ED8] hover:underline">{carCleaning.guide.label} →</Link>
+        </div>
+      </section>
+
       <ScenarioRentalInfo
         kitItems={kitItems}
         kitDescription="Для химчистки важна не только модель Puzzi, но и насадка, расходники, запас времени на сушку и понимание материала."
@@ -295,7 +324,7 @@ export default function WashingVacuumSofaCarpetPage() {
             <p className="mb-5 text-slate-600">
               Моющий пылесос нужен, когда грязь нужно извлечь из ткани и собрать влагу обратно. Для плитки и кухни чаще подходит пароочиститель, а не Puzzi.
             </p>
-            <Link to="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat-dlya-himchistki-divana" className="inline-flex items-center gap-2 font-bold text-[#1D4ED8] hover:underline">
+            <Link to="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat" className="inline-flex items-center gap-2 font-bold text-[#1D4ED8] hover:underline">
               Подробное сравнение Puzzi 8/1 и 10/1
               <ArrowRight className="h-4 w-4" />
             </Link>
@@ -388,7 +417,7 @@ export default function WashingVacuumSofaCarpetPage() {
               [puzzi8Href, 'Karcher Puzzi 8/1 для дивана и авто'],
               [puzzi10Href, 'Karcher Puzzi 10/1 для большего объема'],
               [sc4Href, 'Karcher SC4 для плитки и кухни'],
-              ['/blog/kak-pochistit-divan-i-kover-doma-kogda-nuzhen-moyushchij-pylesos', 'Как почистить диван и ковер дома'],
+              ['/blog/kak-pochistit-divan-i-kover-moyushchim-pylesosom', 'Как почистить диван и ковер дома'],
               ['/faq', 'Частые вопросы по аренде'],
             ].map(([href, label]) => (
               <Link key={href} to={href} className="group flex items-center justify-between gap-4 rounded-2xl border border-[#E6DDCA] bg-[#F7F3EA] px-5 py-4 text-sm font-bold text-slate-900 transition hover:border-[#D3C2A4] hover:bg-white">

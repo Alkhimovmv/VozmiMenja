@@ -4,6 +4,7 @@ import { applyArticleRefresh } from '../domain/articleRefresh'
 import { DEFAULT_ARTICLE_AUTHOR, LEGACY_ARTICLE_AUTHOR } from '../domain/articleAuthor'
 import { novemberArticles } from './blog-articles-2026-11'
 import { novemberArticlesB } from './blog-articles-2026-11-b'
+import { decemberArticles } from './blog-articles-2026-12'
 import { articleFactRefreshes, BlogArticleFactRefresh } from './blog-article-fact-refresh-2026-11'
 
 const dbPath = process.env.DATABASE_PATH ? path.resolve(process.env.DATABASE_PATH) : path.join(__dirname, '../../database.sqlite')
@@ -35,7 +36,7 @@ const articles: BlogArticleSeed[] = [
     title: 'Как почистить диван и ковер дома: когда нужен моющий пылесос',
     slug: 'kak-pochistit-divan-i-kover-moyushchim-pylesosom',
     excerpt: 'Разбираем, когда для мебели и ковров достаточно бытовой уборки, а когда лучше взять моющий пылесос Karcher Puzzi в аренду и сделать глубокую чистку без покупки техники.',
-    imageUrl: null,
+    imageUrl: 'https://api.vozmimenya.ru/uploads/ab3e397b-0e88-44cc-a4f9-1b6383b9d8d3.jpg',
     category: 'Пылесосы, уборка и клининг',
     tags: 'химчистка дивана, моющий пылесос, аренда пылесоса, Karcher Puzzi, уборка ковра',
     content: `Пятна на диване, запахи после животных, серые дорожки на ковре и пыль в мягкой мебели редко уходят обычным пылесосом. В таких случаях помогает моющий пылесос: он подает воду с чистящим средством в ткань и сразу вытягивает грязь обратно.
@@ -107,10 +108,10 @@ const articles: BlogArticleSeed[] = [
 Посмотрите все варианты в разделе [аренда пылесосов в Москве](/arenda-pylesosov-moskva) или напишите нам: подскажем, какой аппарат подойдет под вашу ткань и объем работы.`
   },
   {
-    title: 'Puzzi 8/1 или 10/1: какой моющий пылесос взять для химчистки дивана',
+    title: 'Karcher Puzzi 8/1 или 10/1: сравнение для дивана, ковров и авто',
     slug: 'puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat',
-    excerpt: 'Сравниваем Karcher Puzzi 8/1 и Puzzi 10/1 для дивана, ковров, салона автомобиля и клининга. Помогаем выбрать модель под объем уборки и срок аренды.',
-    imageUrl: null,
+    excerpt: 'Чем отличаются Karcher Puzzi 8/1 и 10/1 по объёму бака, насадкам и задачам. Сравните модели для дивана, ковра и салона авто и выберите даты аренды в Москве.',
+    imageUrl: 'https://api.vozmimenya.ru/uploads/74313c63-d60b-4293-b59d-ba94e04bfb7a.jpg',
     category: 'Пылесосы, уборка и клининг',
     tags: 'Puzzi 8/1, Puzzi 10/1, моющий пылесос, химчистка дивана, аренда Puzzi',
     content: `Когда нужно почистить диван, ковер или салон автомобиля, чаще всего выбор сводится к двум моделям: [Karcher Puzzi 8/1](/equipment/karcher-puzzi-8-1) и [Karcher Puzzi 10/1](/equipment/karcher-puzzi-10-1). Обе модели подходят для экстракционной чистки, но удобны для разных объемов работы.
@@ -127,6 +128,10 @@ const articles: BlogArticleSeed[] = [
 | Клининг квартиры или офиса | Puzzi 10/1 |
 | Первый самостоятельный опыт | Puzzi 8/1 |
 
+По данным Kärcher, у [Puzzi 8/1](https://www.kaercher.com/int/professional/carpet-cleaner/spray-extraction-machines/puzzi-8-1-11002400.html) баки на 8 л чистой и 7 л грязной воды, у [Puzzi 10/1](https://www.kaercher.com/int/professional/carpet-cleaner/spray-extraction-machines/puzzi-10-1-11001300.html) — 10 и 9 л. Для обивки нужна ручная насадка, для нескольких ковров удобнее широкая. Комплект насадок на выбранные даты уточните при бронировании.
+
+Для одного дивана, кресла или небольшого ковра [выберите даты для Karcher Puzzi 8/1](/booking?equipment=karcher-puzzi-8-1).
+
 ## Когда подойдет Puzzi 8/1
 
 Puzzi 8/1 хорош для домашней задачи: освежить диван, почистить кресло, небольшой ковер, матрас или салон автомобиля. Его проще переносить, удобнее использовать в квартире и легче освоить без опыта.
@@ -137,7 +142,7 @@ Puzzi 8/1 хорош для домашней задачи: освежить ди
 
 Puzzi 10/1 стоит брать, если задач больше: несколько комнат, крупный угловой диван, ковровое покрытие, офис, посуточная квартира после гостей или регулярная клининговая работа.
 
-[Puzzi 10/1](/equipment/karcher-puzzi-10-1) удобнее, когда нужно работать дольше и с большим объемом воды. Для маленькой задачи он может быть избыточен, но для большой уборки запас по объему экономит время.
+[Puzzi 10/1](/equipment/karcher-puzzi-10-1) удобнее, когда нужно работать дольше и с большим объёмом воды. Для нескольких ковров или комнат [выберите даты аренды Puzzi 10/1](/booking?equipment=karcher-puzzi-10-1).
 
 ## Как не ошибиться с выбором
 
@@ -181,7 +186,7 @@ Puzzi 10/1 стоит брать, если задач больше: нескол
     title: 'Какую камеру взять в путешествие: GoPro, DJI Osmo Pocket или Insta360',
     slug: 'kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360',
     excerpt: 'Сравниваем три компактных камеры для поездки: GoPro для активности, DJI Osmo Pocket для влогов и Insta360 для необычных ракурсов. Помогаем выбрать без покупки.',
-    imageUrl: null,
+    imageUrl: 'https://api.vozmimenya.ru/uploads/084d4504-f7f3-4ce4-9f85-19c598a75610.jpg',
     category: 'Камеры',
     tags: 'аренда камеры, GoPro в путешествие, DJI Osmo Pocket, Insta360, камера для влога',
     content: `В путешествии камера должна быть легкой, надежной и понятной. Большая техника дает красивую картинку, но занимает место, требует опыта и часто остается в рюкзаке. Поэтому для поездок чаще выбирают компактные камеры: GoPro, DJI Osmo Pocket или Insta360.
@@ -263,10 +268,10 @@ Puzzi 10/1 стоит брать, если задач больше: нескол
 Для динамики берите GoPro, для спокойного влога - DJI Osmo Pocket, для вау-кадров - Insta360. Если сомневаетесь, посмотрите раздел [аренда GoPro и камер в Москве](/arenda-gopro-moskva) или напишите нам: подберем камеру под маршрут и формат ролика.`
   },
   {
-    title: 'GoPro или Insta360: что взять для поездки, спорта и блога',
+    title: 'GoPro HERO13 или Insta360 X5: сравнение для поездки и спорта',
     slug: 'gopro-ili-insta360-chto-vzyat-dlya-poezdki-sporta-i-bloga',
-    excerpt: 'Практичное сравнение GoPro и Insta360 перед арендой: что лучше для спорта, поездки, блога и съемки себя. Osmo Pocket - как спокойная альтернатива для влога.',
-    imageUrl: null,
+    excerpt: 'Сравнение GoPro HERO13 Black и Insta360 X5 по креплениям, формату 360°, съёмке себя и монтажу. Какую камеру взять напрокат для спорта, поездки и влога.',
+    imageUrl: 'https://api.vozmimenya.ru/uploads/28894bb5-c734-4fe4-b195-a6c7b2b9a027.jpg',
     category: 'Камеры',
     tags: 'GoPro или Insta360, аренда камеры, камера для спорта, камера для блога, Insta360 X5',
     content: `Если нужно снять поездку, тренировку, блог или короткие ролики, выбор часто упирается в две камеры: GoPro или Insta360. Обе компактные, обе подходят для активной съемки, но решают разные задачи.
@@ -282,6 +287,8 @@ Puzzi 10/1 стоит брать, если задач больше: нескол
 | Блог без экшена, речь, городские видео | DJI Osmo Pocket |
 | Нужно быстро смонтировать простой ролик | GoPro или Osmo Pocket |
 | Хочется необычных ракурсов после съемки | Insta360 |
+
+Для съёмки в движении и от первого лица возьмите [GoPro 13 в аренду](/booking?equipment=gopro-13) — в форме брони камера уже будет выбрана.
 
 ## Когда лучше GoPro
 
@@ -360,13 +367,13 @@ Osmo Pocket стоит рассматривать, когда:
 
 Для спорта, воды, креплений и вида от первого лица выбирайте GoPro. Для поездки, блога, съемки себя и окружения - Insta360. Для спокойных разговорных видео - Osmo Pocket.
 
-Посмотрите [камеры в аренду](/arenda-gopro-moskva) или напишите в Telegram: подскажем, что взять под ваш маршрут, спорт, блог или съемку на несколько дней.`
+Посмотрите [камеры в аренду](/arenda-gopro-moskva) или напишите в Telegram: подскажем, что взять под ваш маршрут, спорт, блог или съемку на несколько дней. Если уже выбрали Insta360, посмотрите [как смонтировать вертикальный ролик с Insta360 X5](/blog/kak-snyat-vertikalnoe-video-na-insta360-x5).`
   },
   {
     title: 'Колонка для вечеринки: какую JBL PartyBox взять в аренду',
     slug: 'kolonka-dlya-vecherinki-kakuyu-jbl-partybox-vzyat-v-arendu',
     excerpt: 'Помогаем выбрать колонку для дома, дачи, праздника или небольшого мероприятия. Сравниваем JBL PartyBox 320 и 710 по задачам, громкости и удобству.',
-    imageUrl: null,
+    imageUrl: 'https://api.vozmimenya.ru/uploads/036a744d-fedd-4a11-b410-3bb7df460606.jpg',
     category: 'Аудиооборудование',
     tags: 'аренда колонки, JBL PartyBox, колонка для вечеринки, акустика в аренду, звук для праздника',
     content: `Для вечеринки важны не только громкость и бас. Колонка должна подходить под помещение, количество гостей, формат музыки и условия подключения. Если колонка нужна на один вечер, [аренда аудиооборудования](/arenda-audiooborudovaniya-moskva) обычно удобнее покупки.
@@ -456,7 +463,7 @@ PartyBox 710 лучше выбирать для большого зала, да�
     title: 'DJI Mic 2 для интервью: как записать чистый звук без студии',
     slug: 'dji-mic-2-dlya-intervyu-kak-zapisat-chistyj-zvuk-bez-studii',
     excerpt: 'Практический чек-лист для интервью без студии: как выбрать место, закрепить петлички, подготовить запись и что указать в заявке на DJI Mic 2.',
-    imageUrl: null,
+    imageUrl: 'https://api.vozmimenya.ru/uploads/60d8dc5f-510f-4dc4-a0f9-deede255f87c.webp',
     category: 'Аудиооборудование',
     tags: 'DJI Mic 2, микрофон для интервью, аренда микрофона, звук для видео, интервью без студии',
     content: `Интервью можно записать без студии, если заранее подумать не только о камере, но и о звуке. Самая частая проблема - не "плохой микрофон", а шумное место, эхо в комнате, ветер на улице и слишком большое расстояние от говорящего до источника записи.
@@ -556,13 +563,15 @@ DJI Mic 2 стоит рассматривать, если нужно запис�
   {
     title: 'Строительная пыль после ремонта: как убрать и не испортить пылесос',
     slug: 'kak-ubrat-stroitelnuyu-pyl-posle-remonta',
-    excerpt: 'Практичный порядок уборки после ремонта: почему бытовой пылесос может сломаться от цементной пыли, когда нужен строительный пылесос и как подготовить квартиру к финальной чистке.',
-    imageUrl: null,
+    excerpt: 'В каком порядке убрать квартиру после ремонта, для какого мусора подходит Karcher WD5 и когда требуется пылесос для опасной мелкой пыли.',
+    imageUrl: 'https://api.vozmimenya.ru/uploads/9167647f-83af-4da0-b1ad-cd5f9137e71a.jpg',
     category: 'Пылесосы, уборка и клининг',
     tags: 'строительная пыль, уборка после ремонта, строительный пылесос, аренда пылесоса, ремонт квартиры',
     content: `После ремонта пыль кажется обычной, но это не та пыль, которую спокойно собирает домашний пылесос. В ней часто есть цемент, гипс, шпаклевка, мелкая крошка, абразив и очень мелкая фракция, которая быстро забивает фильтры.
 
-Если пройтись бытовым пылесосом по строительной пыли, можно получить слабую тягу, перегрев, запах, забитый фильтр или поломку двигателя. Для такой задачи лучше взять [строительный пылесос в аренду](/arenda-pylesosov-moskva) и не рисковать домашней техникой.
+Если пройтись бытовым пылесосом по строительной пыли, можно получить слабую тягу, перегрев, запах, забитый фильтр или поломку двигателя. Для такой задачи лучше взять [строительный пылесос в аренду](/arenda-stroitelnogo-pylesosa-posle-remonta-moskva) и не рисковать домашней техникой.
+
+**Коротко:** [Karcher WD5](/booking?equipment=karcher-wd5) подходит для обычной крошки и песка после ремонта. Для опасной пыли нужен аппарат соответствующего класса. Чистку мебели, ковров и матраса моющим пылесосом оставьте на этап после удаления основной пыли.
 
 ## Почему строительная пыль опасна для обычного пылесоса
 
@@ -592,7 +601,7 @@ DJI Mic 2 стоит рассматривать, если нужно запис�
 - пыль в углах, щелях, вдоль плинтусов;
 - несколько комнат или большая площадь уборки.
 
-Для таких задач подойдет мощный аппарат вроде [Karcher WD5](/equipment/karcher-wd5). Если после ремонта нужно еще почистить диван, ковер или матрас, дополнительно смотрите моющие модели [Karcher Puzzi 8/1](/equipment/karcher-puzzi-8-1) и [Karcher Puzzi 10/1](/equipment/karcher-puzzi-10-1).
+Для крошки и песка подойдёт [Karcher WD5](/equipment/karcher-wd5). Если шлифовали бетон, обрабатывали материал неизвестного состава или в помещении осталась опасная пыль, сначала уточните состав у подрядчика и подберите оборудование соответствующего класса. Для обычной уборки посмотрите [как подготовить мешок и фильтр WD5](/blog/karcher-wd5-meshok-i-filtr-dlya-suhoj-i-vlazhnoj-uborki). Для чистки текстиля после уборки подойдут [Puzzi 8/1](/equipment/karcher-puzzi-8-1) и [Puzzi 10/1](/equipment/karcher-puzzi-10-1).
 
 ## Как подготовить квартиру к уборке
 
@@ -614,7 +623,7 @@ DJI Mic 2 стоит рассматривать, если нужно запис�
 
 Для одной квартиры после ремонта покупка строительного пылесоса часто не окупается: техника нужна на день-два, а потом занимает место. Аренда помогает взять аппарат под конкретную задачу и вернуть его после уборки.
 
-Если сомневаетесь по модели, откройте раздел [аренда пылесосов в Москве](/arenda-pylesosov-moskva). В заявке укажите площадь, тип ремонта и что именно нужно убрать - так проще подобрать технику без переплаты. Как выбрать сам пылесос под объём ремонта — в статье [как выбрать пылесос для уборки после ремонта](/blog/kak-vybrat-pylesos-dlya-uborki-posle-remonta).
+Если сомневаетесь по модели, откройте раздел [аренда пылесосов в Москве](/arenda-pylesosov-moskva). В заявке укажите площадь, тип ремонта и что именно нужно убрать - так проще подобрать технику без переплаты. Сравните оборудование и тарифы на странице [аренды строительного пылесоса после ремонта](/arenda-stroitelnogo-pylesosa-posle-remonta-moskva).
 
 ## Частые вопросы
 
@@ -965,6 +974,16 @@ const articlePriceRefreshes: BlogArticleRefresh[] = [
   },
 ]
 
+type ArticleText = Pick<BlogArticleSeed, 'title' | 'content' | 'excerpt'>
+
+function refreshArticleText(article: ArticleText, rules: BlogArticleFactRefresh[]): ArticleText {
+  return rules.reduce<ArticleText>((text, rule) => ({
+    title: rule.title && text.title === rule.title.from ? rule.title.to : text.title,
+    content: applyArticleRefresh(text.content, rule.replacements),
+    excerpt: applyArticleRefresh(text.excerpt, rule.excerptReplacements || []),
+  }), article)
+}
+
 async function seedBlogGrowthArticles() {
   const db = new sqlite3.Database(dbPath)
   const run = (sql: string, params: unknown[] = []) => new Promise<void>((resolve, reject) => {
@@ -982,8 +1001,19 @@ async function seedBlogGrowthArticles() {
 
   try {
     console.log('🔄 Добавление SEO-статей для роста блога...')
+    const allRefreshes: BlogArticleFactRefresh[] = [...articleRefreshes, ...articlePriceRefreshes, ...articleFactRefreshes]
+    const refreshesBySlug = new Map<string, BlogArticleFactRefresh[]>()
+    for (const refresh of allRefreshes) {
+      const rules = refreshesBySlug.get(refresh.slug) || []
+      rules.push(refresh)
+      refreshesBySlug.set(refresh.slug, rules)
+    }
 
-    for (const article of [...articles, ...novemberArticles, ...novemberArticlesB]) {
+    const seededArticles = [...articles, ...novemberArticles, ...novemberArticlesB, ...decemberArticles]
+    for (const article of seededArticles) {
+      // Сравниваем с БД окончательный текст, чтобы не перезаписывать его промежуточной версией.
+      const text = refreshArticleText(article, refreshesBySlug.get(article.slug) || [])
+      refreshesBySlug.delete(article.slug)
       await run(`
         INSERT INTO articles (
           title, slug, excerpt, content, image_url, category, tags, author, published
@@ -1006,10 +1036,10 @@ async function seedBlogGrowthArticles() {
           OR articles.tags IS NOT excluded.tags
           OR articles.published IS NOT excluded.published
       `, [
-        article.title,
+        text.title,
         article.slug,
-        article.excerpt,
-        article.content,
+        text.excerpt,
+        text.content,
         article.imageUrl,
         article.category,
         article.tags,
@@ -1020,23 +1050,18 @@ async function seedBlogGrowthArticles() {
     // Смена автора — не правка текста, поэтому updated_at (и «Обновлено» в статье) не трогаем.
     await run('UPDATE articles SET author = ? WHERE author = ?', [DEFAULT_ARTICLE_AUTHOR, LEGACY_ARTICLE_AUTHOR])
 
-    console.log(`✅ Готово: обработано статей ${articles.length + novemberArticles.length + novemberArticlesB.length}`)
+    console.log(`✅ Готово: обработано статей ${seededArticles.length}`)
 
     console.log('🔄 Обновление внутренней перелинковки старых статей...')
-    // Правила применяются идемпотентно (см. domain/articleRefresh): дата обновления меняется,
-    // только если текст реально изменился, а накопленные ранее повторы абзацев схлопываются.
     let refreshedArticles = 0
-    const allRefreshes: BlogArticleFactRefresh[] = [...articleRefreshes, ...articlePriceRefreshes, ...articleFactRefreshes]
-    for (const refresh of allRefreshes) {
-      const row = await get<{ title: string; content: string; excerpt: string }>('SELECT title, content, excerpt FROM articles WHERE slug = ?', [refresh.slug])
+    for (const [slug, rules] of refreshesBySlug) {
+      const row = await get<ArticleText>('SELECT title, content, excerpt FROM articles WHERE slug = ?', [slug])
       if (!row) continue
-      const nextTitle = refresh.title && row.title === refresh.title.from ? refresh.title.to : row.title
-      const nextContent = applyArticleRefresh(row.content, refresh.replacements)
-      const nextExcerpt = applyArticleRefresh(row.excerpt, refresh.excerptReplacements || [])
-      if (nextTitle === row.title && nextContent === row.content && nextExcerpt === row.excerpt) continue
-      await run('UPDATE articles SET title = ?, content = ?, excerpt = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?', [nextTitle, nextContent, nextExcerpt, refresh.slug])
+      const text = refreshArticleText(row, rules)
+      if (text.title === row.title && text.content === row.content && text.excerpt === row.excerpt) continue
+      await run('UPDATE articles SET title = ?, content = ?, excerpt = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?', [text.title, text.content, text.excerpt, slug])
       refreshedArticles++
-      console.log(`   обновлена статья ${refresh.slug}: ${row.content.length} → ${nextContent.length} символов`)
+      console.log(`   обновлена статья ${slug}: ${row.content.length} → ${text.content.length} символов`)
     }
     console.log(`✅ Обновлено статей: ${refreshedArticles}`)
     console.log(`✅ Готово: проверено refresh-правил ${allRefreshes.length}`)
