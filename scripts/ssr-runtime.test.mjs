@@ -124,7 +124,7 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     ] },
   ]
   const catalog = categories.flatMap(({ name: category, models }) => models.map(([slug, name]) => ({
-    ...equipment, slug, name, category, id: slug,
+    ...equipment, slug, name, category, id: slug === equipment.slug ? 'legacy-puzzi-81' : slug,
   })))
   const article = {
     id: 1,
@@ -150,7 +150,7 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
 
     if (url.pathname === '/api/equipment/stats') return json({ success: true, data: { totalEquipment: 1, totalCategories: 1 } })
     if (url.pathname === '/api/equipment/categories/counts') return json({ success: true, data: { [equipment.category]: 1 } })
-    const model = catalog.find((item) => url.pathname === `/api/equipment/${item.id}`)
+    const model = catalog.find((item) => [item.id, item.slug].some((id) => url.pathname === `/api/equipment/${id}`))
     if (model) return json({ success: true, data: model })
     if (url.pathname === '/api/equipment') {
       const category = url.searchParams.get('category')
@@ -246,6 +246,13 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, route)
   }
 
+  const legacyModel = await fetch(`${origin}/equipment/legacy-puzzi-81?utm_source=yandex`, { redirect: 'manual' })
+  assert.equal(legacyModel.status, 301)
+  assert.equal(legacyModel.headers.get('location'), '/equipment/karcher-puzzi-8-1?utm_source=yandex')
+  const expiredModel = await fetch(`${origin}/equipment/removed-model`, { redirect: 'manual' })
+  assert.equal(expiredModel.status, 404)
+  assert.equal(expiredModel.headers.get('location'), null)
+
   const productPage = await fetch(`${origin}/equipment/karcher-puzzi-8-1`)
   const productHtml = await productPage.text()
   assert.match(productHtml, /<script[^>]*type="application\/ld\+json"[^>]*>/)
@@ -279,9 +286,21 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   }
   assert.match(productHtml, /data-equipment-selection-links[\s\S]*?href="\/equipment\/karcher-puzzi-10-1"/)
 
+  assert.match(htmlHead(productHtml), /<title[^>]*>Аренда моющего пылесоса Karcher Puzzi 8\/1 в Москве/)
   const washingPage = await fetch(`${origin}/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva`)
-  assert.ok((await washingPage.text()).includes('href="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat"'),
+  const washingHtml = await washingPage.text()
+  assert.ok(washingHtml.includes('href="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat"'),
     'the sofa cleaning page should link to the canonical Puzzi comparison')
+  assert.ok(washingHtml.includes('href="/blog/kak-pochistit-divan-i-kover-moyushchim-pylesosom"'))
+  const carSection = washingHtml.match(/<section[^>]*id="himchistka-avto"[^>]*>[\s\S]*?<\/section>/)?.[0]
+  assert.ok(carSection?.includes('Аренда моющего пылесоса для химчистки салона автомобиля'))
+  for (const slug of ['karcher-puzzi-8-1', 'karcher-puzzi-10-1']) {
+    assert.ok(carSection.includes(`href="/equipment/${slug}"`), slug)
+    assert.ok(carSection.includes(`href="/booking?equipment=${slug}`), slug)
+  }
+  assert.ok(carSection.includes('href="/blog/himchistka-salona-avtomobilya-svoimi-rukami-karcher-puzzi"'))
+  const interview = await fetch(`${origin}/arenda-mikrofona-dlya-intervyu-moskva`)
+  assert.ok((await interview.text()).includes('href="/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360"'))
 
   const homeTitle = htmlHead(homeHtml).match(/<title[^>]*>([^<]+)<\/title>/)?.[1]
   assert.match(homeTitle, /^Техника напрокат в Москве/)

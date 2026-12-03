@@ -192,6 +192,7 @@ const redirects = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content
 // src/components/SEO.tsx, а h1 совпадает с заголовком страницы React, чтобы пререндер и рендер не расходились.
 const seoMeta = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/seoMeta.json'), 'utf8'))
 const catalogSelection = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/catalogSelection.json'), 'utf8'))
+const carCleaning = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/washingVacuumCar.json'), 'utf8'))
 const selectionBySlug = new Map(
   Object.values(catalogSelection).flatMap((groups) => groups.flatMap((group) => group.models.map((model) => [model.slug, model]))),
 )
@@ -878,12 +879,13 @@ function buildProductSeo(route, item) {
   const longTerm = getLongTermDailyPrice(item)
   const canonicalRoute = equipmentRoute(item)
   // Совпадает с seoTitle/seoDescription в EquipmentDetailsPage.tsx.
-  const title = price > 0
-    ? `Аренда ${item.name} в Москве — ${formatPrice(price)} ₽/сутки | ВозьмиМеня`
-    : `Аренда ${item.name} в Москве | ВозьмиМеня`
-  const longTermText = longTerm ? `, от ${formatPrice(longTerm.dailyPrice)} ₽/сутки при аренде от ${longTerm.days} суток` : ''
   const selectedModel = selectionBySlug.get(item.slug)
-  const dailyDescription = `${item.name} в аренду в Москве: ${formatPrice(price)} ₽ за сутки`
+  const rentalTitle = `Аренда ${selectedModel?.rentalName || item.name} в Москве`
+  const title = price > 0
+    ? `${rentalTitle} — ${formatPrice(price)} ₽/сутки | ВозьмиМеня`
+    : `${rentalTitle} | ВозьмиМеня`
+  const longTermText = longTerm ? `, от ${formatPrice(longTerm.dailyPrice)} ₽/сутки при аренде от ${longTerm.days} суток` : ''
+  const dailyDescription = `${selectedModel?.label || item.name} в аренду в Москве: ${formatPrice(price)} ₽ за сутки`
   const description = price > 0
     ? selectedModel
       ? `${dailyDescription}. ${selectedModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
@@ -1309,6 +1311,15 @@ function catalogSelectionSection(route, remoteData) {
   return `<section id="vybor-modeli" aria-label="Выбор модели для аренды">${section}</section>`
 }
 
+function carCleaningSection(remoteData) {
+  const availableModels = Object.entries(carCleaning.models)
+    .filter(([slug]) => remoteData.equipmentBySlug.has(slug))
+  const models = availableModels.map(([slug, { label, fit }]) => (
+    `<li><a href="/equipment/${slug}">${escapeHtml(label)}</a><p>${escapeHtml(fit)}</p><a href="/booking?equipment=${slug}" aria-label="Выбрать даты для ${escapeHtml(label)}">Выбрать даты →</a></li>`
+  )).join('')
+  return `<section id="himchistka-avto"><h2>${escapeHtml(carCleaning.title)}</h2><p>${escapeHtml(carCleaning.description)}</p>${models ? `<ul>${models}</ul>` : ''}${linkList([carCleaning.guide])}</section>`
+}
+
 // Гайды для посадочной: сначала статьи под её сценарий (по заголовку, тегам и slug), затем — по категории темы.
 function topicArticleLinks(remoteData, articleMatch, limit, scenarioMatch) {
   const articles = [...remoteData.articleBySlug.values()].filter((article) => article?.slug)
@@ -1374,7 +1385,8 @@ function buildProductBody(item, remoteData) {
     : []
   const related = productLinks(remoteData, (other) => other.id !== item.id && other.category === item.category, 6)
   const faq = productFaq(item)
-  const selectionLinks = (selectionBySlug.get(item.slug)?.related || []).flatMap((slug) => {
+  const selectedModel = selectionBySlug.get(item.slug)
+  const selectionLinks = (selectedModel?.related || []).flatMap((slug) => {
     const model = selectionBySlug.get(slug)
     return model && remoteData.equipmentBySlug.has(slug)
       ? [{ href: `/equipment/${slug}`, label: model.label }]
@@ -1383,10 +1395,12 @@ function buildProductBody(item, remoteData) {
   const decisionLinks = [...selectionLinks, ...(productScenarioLinks[item.slug] || [])]
   const sections = [
     productMainImageHtml(item),
+    selectedModel ? `<p>${escapeHtml(selectedModel.fit)}</p>` : '',
     `<p>${escapeHtml(item.description || 'Проверенное оборудование для аренды в Москве.')}</p>`,
     price > 0 ? `<p>Цена аренды: ${escapeHtml(formatPrice(price))} ₽ за сутки${longTerm ? `, при аренде от ${longTerm.days} суток — от ${escapeHtml(formatPrice(longTerm.dailyPrice))} ₽ за сутки (<a href="/arenda-tehniki-na-mesyac-moskva">тарифы на месяц</a>)` : ''}. Доступны доставка, самовывоз и онлайн-бронь.</p>` : '',
     rows.length ? `<h2>Тарифы аренды</h2><ul>${rows.map((row) => `<li>${escapeHtml(row.label)} — ${escapeHtml(formatPrice(row.value))} ₽${escapeHtml(row.suffix)}</li>`).join('')}</ul>` : '',
     specs.length ? `<h2>Характеристики</h2><dl>${specs.map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>` : '',
+    selectedModel ? `<h2>Что проверить перед арендой</h2><ul>${selectedModel.beforeBooking.map((note) => `<li>${escapeHtml(note)}</li>`).join('')}</ul>` : '',
     faqSection(faq),
     related.length ? `<h2>Похожие позиции</h2>${linkList(related)}` : '',
     decisionLinks.length ? `<div data-equipment-selection-links=""><h2>Сравнить или подобрать комплект</h2>${linkList(decisionLinks)}</div>` : '',
@@ -1394,7 +1408,7 @@ function buildProductBody(item, remoteData) {
   ].filter(Boolean)
 
   // H1 тот же, что в EquipmentDetailsPage.tsx: «<модель> в аренду».
-  return pageShell(`${item.name} в аренду`, `Карточка оборудования: ${item.name}. ${item.description || 'Прокат техники с доставкой и самовывозом.'}`, sections)
+  return pageShell(`${selectedModel?.label || item.name} в аренду`, `Карточка оборудования: ${item.name}. ${item.description || 'Прокат техники с доставкой и самовывозом.'}`, sections)
 }
 
 // Обложка статьи в статике: тот же src/srcset/sizes, что у <img> в BlogArticlePage.tsx (ARTICLE_COVER_SIZES),
@@ -1490,11 +1504,16 @@ function buildStaticRouteBody(route, meta, remoteData) {
     '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva': [
       scenarioPriceBlock('/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva', remoteData, 'Моющие пылесосы для текстиля: цены'),
       `<p>Karcher Puzzi помогает чистить диваны, ковры, матрасы и салон авто: подает раствор и сразу вытягивает влагу с грязью.</p>`,
-      `<p><a href="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat">Сравнение Karcher Puzzi 8/1 и 10/1</a></p>`,
+      carCleaningSection(remoteData),
+      linkList([
+        { href: '/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat', label: 'Сравнение Karcher Puzzi 8/1 и 10/1' },
+        { href: '/blog/kak-pochistit-divan-i-kover-moyushchim-pylesosom', label: 'Как почистить диван и ковёр дома' },
+      ]),
     ],
     '/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva': [
       scenarioPriceBlock('/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva', remoteData, 'Пароочистители и клининг: цены'),
-      `<p>Пароочиститель подходит для плитки, швов, кухни, ванной и финальной уборки без покупки техники ради одной задачи.</p>`,
+      `<p>Для фартука и плитки уточните ручную насадку с салфеткой, для швов — точечную насадку и небольшую щётку. Проверьте материал до обработки паром. Для стойкого известкового налёта может понадобиться отдельное средство.</p>`,
+      `<p><a href="/blog/kak-otmyt-shvy-mezhdu-plitkoj-parom">Как очистить швы между плитками паром</a></p>`,
     ],
     '/arenda-gopro-moskva': [
       catalogSelectionSection(route, remoteData),
@@ -1934,7 +1953,8 @@ async function main() {
 
   await Promise.all(
     getLegacyEquipmentRoutes(remoteData).map(async (route) => {
-      const routeHtml = renderRouteHtml(indexHtml, route, remoteData)
+      const item = findEquipmentByIdentifier(remoteData, route.split('/').at(-1))
+      const routeHtml = renderRedirectHtml(equipmentRoute(item))
       const indexOutputPath = routeIndexOutputPath(route)
       const htmlOutputPath = routeHtmlOutputPath(route)
 

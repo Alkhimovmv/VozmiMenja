@@ -806,12 +806,16 @@ export default function EquipmentDetailsPage() {
     })),
   }
   // Совпадает со статическим title из generate-static-route-entrypoints.js.
-  const seoTitle = `Аренда ${equipment.name} в Москве — ${formatPrice(oneDayPrice)}/сутки | ВозьмиМеня`
+  const displayName = selectionModel?.label || equipment.name
+  const rentalTitle = `Аренда ${selectionModel?.rentalName || equipment.name} в Москве`
+  const seoTitle = oneDayPrice > 0
+    ? `${rentalTitle} — ${formatPrice(oneDayPrice)}/сутки | ВозьмиМеня`
+    : `${rentalTitle} | ВозьмиМеня`
   const longTermText = longTermPrice
     ? `, от ${formatPrice(longTermPrice.dailyPrice)}/сутки при аренде от ${longTermPrice.days} суток`
     : ''
   const seoDescription = selectionModel && oneDayPrice > 0
-    ? `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки. ${selectionModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
+    ? `${displayName} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки. ${selectionModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
     : `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
   const seoKeywords = [
     seoProfile?.primaryQuery,
@@ -895,7 +899,7 @@ export default function EquipmentDetailsPage() {
           <div>
             {/* Title */}
             {/* Тот же H1 отдаёт пререндер (generate-static-route-entrypoints.js, buildProductBody). */}
-            <h1 className="text-3xl md:text-4xl font-bold text-ink mb-2">{equipment.name} в аренду</h1>
+            <h1 className="text-3xl md:text-4xl font-bold text-ink mb-2">{displayName} в аренду</h1>
             {seoProfile && (
               <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted">
                 {seoProfile.intro}
@@ -1058,9 +1062,9 @@ export default function EquipmentDetailsPage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-line p-6">
-            <h2 className="text-xl font-bold text-ink mb-4">Что уточнить менеджеру</h2>
+            <h2 className="text-xl font-bold text-ink mb-4">Что проверить перед арендой</h2>
             <div className="space-y-3">
-              {guidance.questions.map((question) => (
+              {(selectionModel?.beforeBooking || guidance.questions).map((question) => (
                 <div key={question} className="flex items-center gap-2 text-sm text-muted">
                   <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
                   {question}

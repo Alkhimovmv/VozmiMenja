@@ -15,6 +15,13 @@ test('every frontend redirect is a permanent Nginx redirect that preserves query
   ])
   const redirects = JSON.parse(redirectsText)
 
+  assert.equal(redirects['/blog/kak-pochistit-divan-i-kover-doma-kogda-nuzhen-moyushchij-pylesos'],
+    '/blog/kak-pochistit-divan-i-kover-moyushchim-pylesosom')
+  assert.equal(redirects['/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-osmo-pocket-ili-insta360'],
+    '/blog/kakuyu-kameru-vzyat-v-puteshestvie-gopro-dji-insta360')
+  assert.equal(redirects['/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat-dlya-himchistki-divana'],
+    '/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat')
+
   for (const [source, target] of Object.entries(redirects)) {
     const location = config.match(
       new RegExp(`location\\s*=\\s*${escapeRegExp(source)}\\s*\\{([^}]*)\\}`),
