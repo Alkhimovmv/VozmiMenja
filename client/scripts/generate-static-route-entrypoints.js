@@ -192,6 +192,7 @@ const redirects = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content
 // src/components/SEO.tsx, а h1 совпадает с заголовком страницы React, чтобы пререндер и рендер не расходились.
 const seoMeta = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/seoMeta.json'), 'utf8'))
 const catalogSelection = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/catalogSelection.json'), 'utf8'))
+const steamCleanerRental = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/steamCleanerRental.json'), 'utf8'))
 const carCleaning = JSON.parse(await fs.readFile(path.join(clientDir, 'src/content/washingVacuumCar.json'), 'utf8'))
 const selectionBySlug = new Map(
   Object.values(catalogSelection).flatMap((groups) => groups.flatMap((group) => group.models.map((model) => [model.slug, model]))),
@@ -1512,7 +1513,12 @@ function buildStaticRouteBody(route, meta, remoteData) {
     ],
     '/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva': [
       scenarioPriceBlock('/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva', remoteData, 'Пароочистители и клининг: цены'),
-      `<p>Для фартука и плитки уточните ручную насадку с салфеткой, для швов — точечную насадку и небольшую щётку. Проверьте материал до обработки паром. Для стойкого известкового налёта может понадобиться отдельное средство.</p>`,
+      `<img src="${escapeHtml(absoluteUrl(steamCleanerRental.photo))}" alt="Пароочиститель Karcher SC4 из каталога ВозьмиМеня" decoding="async">
+        <p>${escapeHtml(steamCleanerRental.intro)}</p>
+        <h2>${escapeHtml(steamCleanerRental.heading)}</h2>
+        <dl>${steamCleanerRental.rows.map(({ surface, attachment, check }) => `<dt>${escapeHtml(surface)}</dt><dd><strong>${escapeHtml(attachment)}.</strong> ${escapeHtml(check)}</dd>`).join('')}</dl>
+        <p>${escapeHtml(steamCleanerRental.note)}</p>
+        <p><a href="/booking?equipment=karcher-sc4">Выбрать даты для SC4</a> · <a href="${escapeHtml(steamCleanerRental.source)}">Насадки и инструкция Kärcher</a></p>`,
       `<p><a href="/blog/kak-otmyt-shvy-mezhdu-plitkoj-parom">Как очистить швы между плитками паром</a></p>`,
     ],
     '/arenda-gopro-moskva': [

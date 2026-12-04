@@ -196,6 +196,7 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     '/arenda-pylesosov-moskva',
     '/arenda-karaoke-komplekta-moskva',
     '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva',
+    '/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva',
     '/equipment/karcher-puzzi-8-1',
     '/blog',
     '/blog/test-article',
@@ -207,6 +208,7 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   for (const route of indexableRoutes) {
     const page = await fetch(`${origin}${route}`)
     const html = await page.text()
+    assert.ok(!html.includes('\0'), `${route} must not contain zero bytes in server-rendered HTML`)
     assert.equal(page.status, 200, route)
     assert.equal(page.headers.get('x-vozmimenja-render'), 'ssr', route)
     assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, `${route} must contain one h1`)
@@ -280,10 +282,17 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
       assert.ok(selection.includes(`href="/booking?equipment=${slug}"`), `${name} preselected booking`)
       const product = await fetch(`${origin}/equipment/${slug}`)
       const productPageHtml = await product.text()
+      assert.ok(!productPageHtml.includes('\0'), `${name} must not contain zero bytes`)
       assert.match(productPageHtml, /data-equipment-selection-links/, `${name} recommendations`)
       assert.ok(htmlHead(productPageHtml).includes('за сутки.'), `${name} daily rate in metadata`)
     }
   }
+
+  const steamGuide = await fetch(`${origin}/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva`)
+  const steamGuideHtml = await steamGuide.text()
+  assert.match(steamGuideHtml, /Какую насадку взять к SC4/)
+  assert.match(steamGuideHtml, /href="\/booking\?equipment=karcher-sc4"/)
+  assert.match(steamGuideHtml, /alt="Пароочиститель Karcher SC4 из каталога ВозьмиМеня"/)
   assert.match(productHtml, /data-equipment-selection-links[\s\S]*?href="\/equipment\/karcher-puzzi-10-1"/)
 
   assert.match(htmlHead(productHtml), /<title[^>]*>Аренда моющего пылесоса Karcher Puzzi 8\/1 в Москве/)

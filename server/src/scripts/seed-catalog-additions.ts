@@ -1,4 +1,5 @@
 import { database, get, run, all } from '../models/database'
+import { refreshCatalogModelFacts } from './refresh-catalog-model-facts'
 
 const PRODUCT_ID = 'jbl-partybox-wireless-microphones'
 const PRODUCT_NAME = 'Микрофоны JBL'
@@ -97,6 +98,7 @@ async function seedCatalogAdditions() {
       }
     }
 
+    await refreshCatalogModelFacts()
     console.log(`✅ Каталог: ${PRODUCT_NAME}`)
   } finally {
     await database.close()

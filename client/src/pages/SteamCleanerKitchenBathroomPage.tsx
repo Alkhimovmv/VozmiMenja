@@ -4,9 +4,10 @@ import seoMeta from '../content/seoMeta.json'
 import { ArrowRight, Bath, CheckCircle2, CookingPot, Droplets, MessageCircle, Sparkles, SprayCan, Timer, WandSparkles } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
 import { getTelegramUrl } from '../lib/contactLinks'
-import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
 import faqContent from '../content/faq.json'
+import steamCleanerRental from '../content/steamCleanerRental.json'
 import HeroPriceCta from '../components/HeroPriceCta'
+import { getImageUrl } from '../lib/utils'
 
 const pageUrl = 'https://vozmimenya.ru/arenda-paroochistitelya-dlya-kuhni-plitki-vannoy-moskva'
 const sc4Href = '/equipment/karcher-sc4'
@@ -92,13 +93,6 @@ const comparisonRows = [
   },
 ]
 
-const kitItems = [
-  'Кухня и плитка: SC4, насадки под швы, проверка поверхности, срок 1 день',
-  'Санузел: пароочиститель, базовые насадки, время на проходы и проветривание',
-  'После ремонта: SC4 для твердых поверхностей плюс WD5 для сухой пыли',
-  'Текстиль рядом: если есть диван или ковер, дополнительно смотрим Puzzi',
-]
-
 function handleTelegramClick(source: string) {
   trackEvent('telegram_click', { source, lead_context: leadMessage })
 
@@ -157,7 +151,7 @@ export default function SteamCleanerKitchenBathroomPage() {
                 Аренда пароочистителя для кухни, плитки и ванной в Москве
               </h1>
               <p className="mb-8 max-w-2xl text-lg leading-8 text-emerald-50/85">
-                Пароочиститель нужен не вместо моющего пылесоса, а для другой задачи: пройти плитку, швы, кухню, сантехнику и твердые поверхности. Если задача смешанная — поможем выбрать SC4, Puzzi или WD5.
+                {steamCleanerRental.intro}
               </p>
               <HeroPriceCta slugs={['karcher-sc4']} bookingHref="/booking?equipment=karcher-sc4" source="landing_steam_cleaner_hero" />
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -186,17 +180,12 @@ export default function SteamCleanerKitchenBathroomPage() {
                   </div>
                   <span className="rounded-full bg-[#183028] px-3 py-1 text-sm font-semibold text-white">пар / плитка</span>
                 </div>
-                <p className="mb-5 text-sm leading-6 text-slate-600">
-                  Сценарий для кухни, ванной, плитки, швов и твердых поверхностей. Для текстиля выбирайте Puzzi, для строительной пыли — WD5.
-                </p>
-                <div className="grid gap-3 text-sm">
-                  {['Кухня и твердые поверхности', 'Плитка, ванная и швы', 'Подбор техники под задачу'].map((item) => (
-                    <div key={item} className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3">
-                      <CheckCircle2 className="h-5 w-5 text-[#2F7D57]" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
+                <img
+                  src={getImageUrl(steamCleanerRental.photo)}
+                  alt="Пароочиститель Karcher SC4 из каталога ВозьмиМеня"
+                  className="aspect-[4/3] w-full rounded-2xl bg-white object-contain"
+                  decoding="async"
+                />
                 <Link to={sc4Href} className="btn mt-5 w-full bg-slate-950 text-white hover:bg-slate-800">
                   Посмотреть Karcher SC4
                   <ArrowRight className="h-4 w-4" />
@@ -247,12 +236,26 @@ export default function SteamCleanerKitchenBathroomPage() {
         </div>
       </section>
 
-      <ScenarioRentalInfo
-        kitItems={kitItems}
-        kitDescription="SC4 важно брать под поверхность: пар хорошо помогает на плитке, швах и сантехнике, но не заменяет Puzzi для текстиля."
-        cardClassName="border-[#D8E5D9] bg-[#EEF4EF]"
-        accentClassName="text-[#2F7D57]"
-      />
+      <section className="pb-14">
+        <div className="container mx-auto px-4">
+          <h2 className="mb-4 text-3xl font-extrabold">{steamCleanerRental.heading}</h2>
+          <dl className="grid gap-4 md:grid-cols-3">
+            {steamCleanerRental.rows.map(({ surface, attachment, check }) => (
+              <div key={surface} className="rounded-2xl border border-[#D8E5D9] bg-white p-5">
+                <dt className="font-bold">{surface}</dt>
+                <dd className="mt-2 text-sm leading-relaxed text-slate-700">
+                  <strong>{attachment}.</strong> {check}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-slate-600">{steamCleanerRental.note}</p>
+          <div className="mt-4 flex flex-wrap gap-4 text-sm font-bold text-[#1D4ED8]">
+            <Link to="/booking?equipment=karcher-sc4" className="hover:underline">Выбрать даты для SC4</Link>
+            <a href={steamCleanerRental.source} className="hover:underline">Насадки и инструкция Kärcher</a>
+          </div>
+        </div>
+      </section>
 
       <section className="bg-white py-14">
         <div className="container mx-auto grid gap-8 px-4 lg:grid-cols-[.9fr_1.1fr] lg:items-start">

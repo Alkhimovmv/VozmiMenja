@@ -31,7 +31,10 @@ export function renderBufferedStream(node: ReactNode, timeoutMs = 8_000): Promis
           if (finished) return
           finished = true
           clearTimeout(timeout)
-          resolve({ html: Buffer.concat(chunks).toString('utf8'), errors })
+          // React 18 flushes the entire buffer when a multibyte character does
+          // not fit at its end. Drop the unused zero bytes before sending HTML.
+          const html = Buffer.concat(chunks).toString('utf8').replaceAll('\0', '')
+          resolve({ html, errors })
         })
         pipe(output)
       },

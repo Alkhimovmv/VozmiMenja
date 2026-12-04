@@ -12,3 +12,11 @@ test('waits for lazy content before returning HTML', async () => {
   assert.doesNotMatch(result.html, /Загрузка/)
   assert.deepEqual(result.errors, [])
 })
+
+test('preserves Cyrillic text across React production buffer boundaries', async () => {
+  const text = 'Комплект для аренды. '.repeat(24)
+  const blocks = Array.from({ length: 28 }, (_, index) => text + 'ы'.repeat(index))
+  const result = await renderBufferedStream(<main>{blocks.map((block, index) => <p key={index}>{block}</p>)}</main>)
+
+  assert.equal(result.html, `<main>${blocks.map((block) => `<p>${block}</p>`).join('')}</main>`)
+})
