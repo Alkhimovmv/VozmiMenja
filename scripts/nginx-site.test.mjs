@@ -82,4 +82,9 @@ test('admin and assets stay static while fallback preserves real 404 responses',
   assert.match(assets[1], /try_files\s+\$uri\s+=404;/)
   assert.match(assets[1], /max-age=31536000, immutable/)
   assert.doesNotMatch(assets[1], /proxy_pass/)
+
+  const indexNowKey = config.match(/location\s+~\*\s+"\^\/\[a-f0-9\]\{32\}\\\.txt\$"\s*\{([\s\S]*?)\n\s*\}/)
+  assert.ok(indexNowKey, 'IndexNow key must have a static location')
+  assert.match(indexNowKey[1], /try_files\s+\$uri\s+=404;/)
+  assert.doesNotMatch(indexNowKey[1], /proxy_pass/)
 })
