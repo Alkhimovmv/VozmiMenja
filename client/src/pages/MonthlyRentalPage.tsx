@@ -104,7 +104,7 @@ export default function MonthlyRentalPage() {
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[#2563EB]">Тарифы</p>
           <h2 className="text-3xl font-extrabold text-gray-900">Сколько стоит аренда на месяц</h2>
           <p className="mt-3 text-sm leading-relaxed text-gray-500">
-            Цены за сутки в рублях. Наличие модели на ваши даты подтверждает менеджер после заявки.
+            В таблице указаны базовые тарифы. Итог зависит от дат аренды. Наличие на выбранные даты подтвердит менеджер.
           </p>
         </div>
 
@@ -129,9 +129,11 @@ export default function MonthlyRentalPage() {
                     <Link to={equipmentPath(equipment)} className="font-semibold text-gray-900 hover:text-[#2563EB]">{equipment.name}</Link>
                     <div className="text-xs text-gray-500">{equipment.category}</div>
                   </td>
-                  <td className="px-4 py-3 text-gray-600">{formatPrice(oneDay)}</td>
+                  <td className="px-4 py-3 text-gray-600">
+                    {formatPrice(oneDay)} за 1 сутки{Number(equipment.pricing?.weekendDay) > 0 ? ' (пн–чт)' : ''}
+                  </td>
                   <td className="px-4 py-3 font-bold text-[#2563EB]">
-                    {longTerm && <>от {formatPrice(longTerm.dailyPrice)} <span className="text-xs font-normal text-gray-500">от {longTerm.days} суток</span></>}
+                    {longTerm && `${formatPrice(longTerm.dailyPrice)} за сутки при аренде от ${longTerm.days} суток`}
                   </td>
                   <td className="px-4 py-3 font-semibold text-gray-900">{formatPrice(monthTotal)}</td>
                   <td className="px-4 py-3 text-right">

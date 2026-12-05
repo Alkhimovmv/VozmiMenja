@@ -712,6 +712,8 @@ export default function EquipmentDetailsPage() {
   // Основная цена — за 1 сутки; сниженный тариф длинной аренды показываем отдельно с его сроком.
   const oneDayPrice = getOneDayPrice(equipment.pricing, equipment.pricePerDay)
   const longTermPrice = getLongTermDailyPrice(equipment.pricing, equipment.pricePerDay)
+  const hasWeekendPrice = Number(equipment.pricing?.weekendDay) > 0
+  const oneDayDuration = hasWeekendPrice ? '1 сутки (пн–чт)' : '1 сутки'
   // Выгода недели: та же функция, что считает сумму брони, против 7 × цена первых суток.
   const weekTotal = getPeriodPrice(equipment.pricing, 7, equipment.pricePerDay)
   const weekSaving = oneDayPrice * 7 - weekTotal
@@ -722,7 +724,9 @@ export default function EquipmentDetailsPage() {
   const productStructuredData = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: `Аренда ${equipment.name}`,
+    '@id': `${canonicalUrl}#product`,
+    name: equipment.name,
+    url: canonicalUrl,
     description: equipment.description,
     // getImageUrl уже отдаёт полный адрес API для /uploads; относительные пути достраиваем от сайта.
     image: equipment.images.map((img) => new URL(getImageUrl(img), 'https://vozmimenya.ru').toString()),
@@ -730,7 +734,7 @@ export default function EquipmentDetailsPage() {
     brand: equipmentBrand ? { '@type': 'Brand', name: equipmentBrand } : undefined,
     sku: equipment.slug || String(equipment.id),
     itemCondition: 'https://schema.org/UsedCondition',
-    offers: {
+    offers: oneDayPrice > 0 ? {
       '@type': 'Offer',
       url: canonicalUrl,
       priceCurrency: 'RUB',
@@ -741,25 +745,15 @@ export default function EquipmentDetailsPage() {
         : 'https://schema.org/LimitedAvailability',
       seller: { '@id': 'https://vozmimenya.ru/#organization' },
       areaServed: { '@type': 'City', name: 'Москва' },
-      priceSpecification: [
-        {
-          '@type': 'UnitPriceSpecification',
-          price: oneDayPrice,
-          priceCurrency: 'RUB',
-          unitCode: 'DAY',
-          unitText: 'сутки',
-          referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'DAY' },
-        },
-        ...(longTermPrice ? [{
-          '@type': 'UnitPriceSpecification',
-          price: longTermPrice.dailyPrice,
-          priceCurrency: 'RUB',
-          unitCode: 'DAY',
-          unitText: 'сутки',
-          eligibleQuantity: { '@type': 'QuantitativeValue', minValue: longTermPrice.days, unitCode: 'DAY' },
-        }] : []),
-      ],
-    },
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: oneDayPrice,
+        priceCurrency: 'RUB',
+        unitCode: 'DAY',
+        unitText: 'сутки',
+        referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'DAY' },
+      },
+    } : undefined,
   }
 
   const guidance = getEquipmentGuidance(equipment.category, equipment.name)
@@ -811,12 +805,10 @@ export default function EquipmentDetailsPage() {
   const seoTitle = oneDayPrice > 0
     ? `${rentalTitle} — ${formatPrice(oneDayPrice)}/сутки | ВозьмиМеня`
     : `${rentalTitle} | ВозьмиМеня`
-  const longTermText = longTermPrice
-    ? `, от ${formatPrice(longTermPrice.dailyPrice)}/сутки при аренде от ${longTermPrice.days} суток`
-    : ''
-  const seoDescription = selectionModel && oneDayPrice > 0
-    ? `${displayName} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки. ${selectionModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
-    : `${equipment.name} в аренду в Москве: ${formatPrice(oneDayPrice)} за сутки${longTermText}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
+  const seoPrice = oneDayPrice > 0 ? `: ${formatPrice(oneDayPrice)} за ${oneDayDuration}` : ''
+  const seoDescription = selectionModel
+    ? `${displayName} в аренду в Москве${seoPrice}. ${selectionModel.fit.split('. ')[0].replace(/\.$/, '')}. Самовывоз 24/7, доставка.`
+    : `${equipment.name} в аренду в Москве${seoPrice}. Самовывоз у м. Волжская и м. Динамо, доставка по Москве, бронь онлайн.`
   const seoKeywords = [
     seoProfile?.primaryQuery,
     ...(seoProfile?.aliases || []),
@@ -913,22 +905,26 @@ export default function EquipmentDetailsPage() {
 
             {/* Pricing card */}
             <div className="bg-white rounded-2xl border border-line p-5 mb-4">
-              {/* Main price */}
-              <div className="flex items-start justify-between mb-1">
-                <p className="text-[11px] font-bold text-muted uppercase tracking-widest">Цена за сутки</p>
-                {longTermPrice && (
+              {oneDayPrice > 0 && (
+                <p data-rental-one-day className="mb-3 text-sm text-muted">
+                  Аренда на {oneDayDuration} — <strong className="text-3xl font-bold text-ink">{formatPrice(oneDayPrice)}</strong>
+                </p>
+              )}
+              {longTermPrice && (
+                <div className="mb-5 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                  <p data-rental-long-term className="text-muted">
+                    <strong className="font-bold text-ink">{formatPrice(longTermPrice.dailyPrice)}</strong> за сутки при аренде от {longTermPrice.days} суток
+                  </p>
+                  {hasWeekendPrice && <p className="mt-1 text-xs text-muted">Итог зависит от дат аренды.</p>}
                   <Link
                     to="/arenda-tehniki-na-mesyac-moskva"
                     onClick={() => trackEvent('monthly_rental_link_click', { source: 'equipment_price_card', equipment_id: equipment.id })}
-                    className="text-right group"
+                    className="mt-1 inline-block text-xs text-primary hover:underline"
                   >
-                    <p className="text-[11px] font-semibold text-muted">МИН.</p>
-                    <p className="text-primary font-bold text-sm">{formatPrice(longTermPrice.dailyPrice)}/сут</p>
-                    <p className="text-[10px] text-muted group-hover:text-primary group-hover:underline">при аренде от {longTermPrice.days} суток</p>
+                    Все тарифы на долгий срок
                   </Link>
-                )}
-              </div>
-              <p className="text-4xl font-bold text-ink mb-5">{formatPrice(oneDayPrice)}</p>
+                </div>
+              )}
 
               {/* Pricing tiers */}
               {pricingTiers.length > 0 && (
@@ -940,7 +936,9 @@ export default function EquipmentDetailsPage() {
                   <div className="space-y-2">
                     {pricingTiers.map((tier) => (
                       <div key={tier.label} className="flex items-center justify-between text-sm">
-                        <span className="text-muted">{tier.label}</span>
+                        <span className="text-muted">
+                          {tier.key === 'day1' ? oneDayDuration : tier.label}
+                        </span>
                         <span className="font-bold text-ink">
                           {formatPrice(tier.value)}{tier.suffix}
                         </span>

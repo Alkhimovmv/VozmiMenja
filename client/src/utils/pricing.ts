@@ -76,7 +76,7 @@ export const getPricingRows = (pricing?: PricingTier) => {
     rows.unshift({
       key: 'weekendDay10to20',
       days: 1,
-      label: 'Пт-Сб-Вс 10:00-20:00',
+      label: '1 день (пт–вс, 10:00–20:00)',
       optional: true,
       value: weekendDay10to20,
       isPackage: false,
@@ -90,7 +90,7 @@ export const getPricingRows = (pricing?: PricingTier) => {
     rows.splice(weekendDay10to20 > 0 ? 1 : 0, 0, {
       key: 'weekendDay',
       days: 1,
-      label: 'Пт-Сб-Вс',
+      label: '1 сутки (пт–вс)',
       optional: true,
       value: weekendDay,
       isPackage: false,

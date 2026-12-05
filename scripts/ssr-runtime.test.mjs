@@ -89,10 +89,11 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     slug: 'karcher-puzzi-8-1',
     name: 'Karcher Puzzi 8/1',
     category: 'Пылесосы, уборка и клининг',
-    pricePerDay: 1800,
+    pricePerDay: 1900,
     pricing: {
       day1_10to20: 1500,
       day1: 1800,
+      weekendDay: 2200,
       days2: 3000,
       days3: 4200,
       days4: 1300,
@@ -226,6 +227,10 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     }
   }
 
+  const htmlHead = (html) => html.split('</head>')[0]
+  const schemaItems = (html) => [...htmlHead(html).matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)]
+    .map(([, json]) => JSON.parse(json)).flat()
+
   for (const route of [
     '/arenda-pylesosov-moskva',
     '/arenda-gopro-moskva',
@@ -235,6 +240,13 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
     const html = await page.text()
     assert.match(html, /"@type":"ItemList"/, `${route} must include an ItemList`)
     assert.match(html, /"@type":"Product"/, `${route} must include Product items`)
+    const products = schemaItems(html).find((item) => item.mainEntity?.['@type'] === 'ItemList').mainEntity.itemListElement
+    assert.ok(products.length > 0)
+    for (const { item } of products) {
+      assert.equal(item['@id'], `${item.url}#product`)
+      assert.equal(item.offers.url, item.url)
+      assert.equal(item.offers.price, 1800, `${item.name} uses day1 instead of the fallback price`)
+    }
     assert.match(html, /https:\/\/api\.vozmimenya\.ru\/uploads\/test-equipment\.webp/, `${route} must use the public product image URL`)
     assert.doesNotMatch(html, /vozmimenya\.ruhttps?:\/\//, `${route} must not concatenate URL origins`)
     assert.doesNotMatch(html, /"image":"https?:\/\/(?:localhost|127\.0\.0\.1)/, `${route} must not expose loopback images in schema`)
@@ -270,7 +282,13 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.doesNotMatch(homeHtml, /Коротко о сервисе/)
   assert.doesNotMatch(homeHtml, /Цены на аренду техники/)
 
-  const htmlHead = (html) => html.split('</head>')[0]
+  const textContent = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const monthlyPage = await fetch(`${origin}/arenda-tehniki-na-mesyac-moskva`)
+  const monthlyHtml = await monthlyPage.text()
+  const monthlyPuzziRow = monthlyHtml.match(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?href="\/equipment\/karcher-puzzi-8-1"[\s\S]*?<\/tr>/)?.[0]
+  assert.ok(monthlyPuzziRow, 'long-term rates must link to the model')
+  assert.match(textContent(monthlyPuzziRow), /1 800 ₽ за 1 сутки \(пн–чт\)/)
+  assert.match(textContent(monthlyPuzziRow), /800 ₽ за сутки при аренде от 30 суток/)
   for (const { path, heading, models } of categories) {
     const categoryPage = await fetch(`${origin}${path}`)
     const html = await categoryPage.text()
@@ -284,7 +302,22 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
       const productPageHtml = await product.text()
       assert.ok(!productPageHtml.includes('\0'), `${name} must not contain zero bytes`)
       assert.match(productPageHtml, /data-equipment-selection-links/, `${name} recommendations`)
-      assert.ok(htmlHead(productPageHtml).includes('за сутки.'), `${name} daily rate in metadata`)
+      const canonical = `https://vozmimenya.ru/equipment/${slug}`
+      const schema = schemaItems(productPageHtml).find((item) => item['@type'] === 'Product')
+      assert.equal(schema?.url, canonical, `${name} product URL`)
+      assert.equal(schema['@id'], `${canonical}#product`)
+      assert.equal(schema.offers.url, canonical)
+      assert.equal(schema.offers.price, 1800)
+      assert.equal(schema.offers.priceSpecification.price, 1800)
+      assert.equal(schema.offers.priceSpecification.referenceQuantity.value, 1)
+      const daily = productPageHtml.match(/<p[^>]*data-rental-one-day[^>]*>[\s\S]*?<\/p>/)?.[0]
+      const longTerm = productPageHtml.match(/<p[^>]*data-rental-long-term[^>]*>[\s\S]*?<\/p>/)?.[0]
+      assert.equal(textContent(daily || ''), 'Аренда на 1 сутки (пн–чт) — 1 800 ₽')
+      assert.equal(textContent(longTerm || ''), '800 ₽ за сутки при аренде от 30 суток')
+      assert.ok(productPageHtml.indexOf(daily) < productPageHtml.indexOf(longTerm), `${name} daily rate appears first`)
+      assert.doesNotMatch(longTerm, /<a\b/)
+      assert.match(textContent(productPageHtml), /1 сутки \(пт–вс\) 2 200 ₽/)
+      assert.ok(htmlHead(productPageHtml).includes('за 1 сутки (пн–чт).'), `${name} daily rate in metadata`)
     }
   }
 
