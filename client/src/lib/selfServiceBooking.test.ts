@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {
+  buildDatedBookingRange,
   buildUrgentBookingDates,
   buildSelectedEquipmentList,
   buildSingleBookingEquipmentPayload,
@@ -179,6 +180,16 @@ const unavailableDryer = equipment.map((item) => (
   item.id === 'vacmaster-125w-carpet-dryer' ? { ...item, availableQuantity: 0 } : item
 ))
 assert.equal(getPuzziDryerUpsell(unavailableDryer, ['puzzi'])?.id, 'vacmaster-125w-carpet-dryer')
+const bookingToday = '2026-12-06'
+assert.deepEqual(buildDatedBookingRange('2026-12-28', 7, bookingToday), {
+  startDate: '2026-12-28', endDate: '2027-01-04',
+})
+assert.equal(buildDatedBookingRange('2026-11-30', 1, bookingToday), null)
+assert.equal(buildDatedBookingRange('2027-02-29', 1, bookingToday), null)
+assert.equal(buildDatedBookingRange('2026-12-07', 1.5, bookingToday), null)
+assert.equal(buildDatedBookingRange('2026-12-07', 31, bookingToday), null)
+assert.equal(buildDatedBookingRange('9999-12-20', 30, bookingToday), null)
+
 assert.deepEqual(
   buildUrgentBookingDates('today', new Date('2026-11-05T09:00:00+03:00')),
   { startDate: '2026-11-05', endDate: '2026-11-06' },

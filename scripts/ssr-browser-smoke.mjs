@@ -43,6 +43,7 @@ const karaoke = {
 const bookingEquipment = [
   equipment,
   { ...equipment, id: 'test-puzzi-10-1', slug: 'karcher-puzzi-10-1', name: 'Karcher Puzzi 10/1' },
+  { ...equipment, id: 'test-karcher-wd5', slug: 'karcher-wd5', name: 'Karcher WD5', pricing: { ...equipment.pricing, weekendDay: 2200 } },
   { ...equipment, id: 'test-jbl-partybox-320', slug: 'jbl-partybox-320', name: 'JBL Partybox 320', category: 'Аудиооборудование' },
   { ...equipment, id: 'jbl-partybox-wireless-microphones', slug: 'mikrofony-jbl', name: 'Микрофоны JBL', category: 'Аудиооборудование' },
 ]
@@ -111,6 +112,29 @@ const instrumentation = `<script>
       document.querySelector('#vybor-modeli a[href="/booking?equipment=karcher-puzzi-10-1"]')?.click();
     }, 1000);
   }
+  if (new URLSearchParams(location.search).has('wd5-estimate-test')) {
+    window.dataLayer ||= [];
+    const data = document.documentElement.dataset;
+    const setDate = (value) => {
+      const field = document.querySelector('#wd5-estimate-start');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const total = () => document.querySelector('#wd5-estimate-total').textContent.replace(/[^0-9]/g, '');
+    setTimeout(() => setDate('2099-12-03'), 900);
+    setTimeout(() => { data.wd5Weekday = total(); setDate('2099-12-04'); }, 1200);
+    setTimeout(() => {
+      data.wd5Weekend = total();
+      const days = document.querySelector('#wd5-estimate-days');
+      days.value = '7';
+      days.dispatchEvent(new Event('change', { bubbles: true }));
+    }, 1500);
+    setTimeout(() => {
+      data.wd5Week = total();
+      data.wd5FitsViewport = String(document.documentElement.scrollWidth <= innerWidth);
+      document.querySelector('#wd5-price-estimate a[href^="/booking?equipment=karcher-wd5"]').click();
+    }, 1800);
+  }
   setTimeout(() => {
     document.documentElement.dataset.hydrationErrors = JSON.stringify(errors);
     document.documentElement.dataset.hydrationReady = String(Boolean(document.querySelector('#root h1')));
@@ -119,6 +143,10 @@ const instrumentation = `<script>
     document.documentElement.dataset.whatsapp = String(Boolean(document.querySelector('a[href^="https://wa.me/"]')));
     document.documentElement.dataset.bookingForm = String(Boolean(document.querySelector('form')));
     document.documentElement.dataset.viewportWidth = String(innerWidth);
+    if (document.documentElement.dataset.wd5Week) {
+      document.documentElement.dataset.wd5BookingStart = document.querySelector('input[name="startDate"]')?.value || '';
+      document.documentElement.dataset.wd5BookingEnd = document.querySelector('input[name="endDate"]')?.value || '';
+    }
     document.documentElement.dataset.bookingSelected = Array.from(document.querySelectorAll('form select option:disabled')).map(option => option.value).join(',');
     const click = (window.dataLayer || []).find(item => item?.event === 'booking_cta_click');
     document.documentElement.dataset.bookingArticleSlug = click?.article_slug || '';
@@ -140,9 +168,9 @@ function createGateway({ apiOrigin, ssrOrigin }) {
       const url = new URL(request.url || '/', 'http://127.0.0.1')
       if (url.pathname === '/__mobile-smoke') {
         response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        const scenarioPath = url.searchParams.has('catalog')
-          ? '/arenda-pylesosov-moskva?choose'
-          : '/blog/test-karaoke'
+        let scenarioPath = '/blog/test-karaoke'
+        if (url.searchParams.has('catalog')) scenarioPath = '/arenda-pylesosov-moskva?choose'
+        if (url.searchParams.has('wd5')) scenarioPath = '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva?wd5-estimate-test'
         response.end(`<!doctype html><iframe width="390" height="844" src="${scenarioPath}"></iframe><script>
           const frame = document.querySelector('iframe');
           let interval = setInterval(() => {
@@ -319,9 +347,22 @@ async function main() {
       assert.equal(attribute(page, 'data-hydration-ready'), 'true', route)
     }
 
+    const estimate = await dumpDom(`${origin}/__mobile-smoke?wd5=1`)
+    assert.equal(attribute(estimate, 'data-hydration-errors'), '[]')
+    assert.equal(attribute(estimate, 'data-viewport-width'), '390')
+    assert.equal(attribute(estimate, 'data-wd5-fits-viewport'), 'true')
+    assert.equal(attribute(estimate, 'data-wd5-weekday'), '1800')
+    assert.equal(attribute(estimate, 'data-wd5-weekend'), '2200')
+    assert.equal(attribute(estimate, 'data-wd5-week'), '11171')
+    assert.equal(attribute(estimate, 'data-spa-path'), '/booking')
+    assert.equal(attribute(estimate, 'data-booking-selected'), 'test-karcher-wd5')
+    assert.equal(attribute(estimate, 'data-booking-source'), 'wd5_rental_estimate')
+    assert.equal(attribute(estimate, 'data-wd5-booking-start'), '2099-12-04')
+    assert.equal(attribute(estimate, 'data-wd5-booking-end'), '2099-12-11')
+
     const rssMb = process.memoryUsage().rss / 1024 / 1024
     assert.ok(rssMb < 256, `SSR smoke process exceeded 256MB RSS (${rssMb.toFixed(1)}MB)`)
-    process.stdout.write(`SSR hydration and booking passed (Puzzi article desktop, karaoke and Puzzi catalog at 390px, booking_cta_click); max local TTFB ${Math.max(...timings).toFixed(1)}ms; RSS ${rssMb.toFixed(1)}MB\n`)
+    process.stdout.write(`SSR hydration and booking passed (Puzzi article desktop, karaoke, Puzzi catalog and WD5 estimate at 390px, booking_cta_click); max local TTFB ${Math.max(...timings).toFixed(1)}ms; RSS ${rssMb.toFixed(1)}MB\n`)
   } finally {
     await Promise.all([close(gateway), close(ssr), close(api)])
     delete process.env.SSR_API_URL

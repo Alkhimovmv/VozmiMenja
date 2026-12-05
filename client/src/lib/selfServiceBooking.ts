@@ -76,6 +76,14 @@ export const buildUrgentBookingDates = (start: UrgentBookingStart, now = new Dat
   return { startDate, endDate: addDays(startDate, 1) }
 }
 
+export const buildDatedBookingRange = (startDate: string | null, days: number, today: string) => {
+  if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) || startDate < today) return null
+  if (!Number.isInteger(days) || days < 1 || days > 30 || addDays(startDate, 0) !== startDate) return null
+
+  const endDate = addDays(startDate, days)
+  return endDate > startDate ? { startDate, endDate } : null
+}
+
 export const getSelectedEquipment = (equipment: Equipment[], equipmentIds: string[]) => {
   const byId = new Map(equipment.map((item) => [item.id, item]))
   return equipmentIds

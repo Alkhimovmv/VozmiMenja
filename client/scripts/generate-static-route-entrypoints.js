@@ -1497,6 +1497,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
     ],
     '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva': [
       scenarioPriceBlock('/arenda-stroitelnogo-pylesosa-posle-remonta-moskva', remoteData, 'Техника для уборки после ремонта: цены'),
+      '<h2>Стоимость аренды Karcher WD5 на ваши даты</h2><p><a href="/booking?equipment=karcher-wd5">Выбрать даты и рассчитать стоимость WD5</a></p>',
       `<p>Строительный пылесос нужен для сухой пыли, мусора и финишной уборки после ремонта. Перед бронью уточняем площадь, тип загрязнения и подходящий комплект.</p>`,
     ],
     '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva': [

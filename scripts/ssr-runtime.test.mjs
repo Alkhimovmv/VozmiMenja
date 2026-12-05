@@ -283,6 +283,17 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.doesNotMatch(homeHtml, /Цены на аренду техники/)
 
   const textContent = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const construction = await fetch(`${origin}/arenda-stroitelnogo-pylesosa-posle-remonta-moskva`)
+  const constructionHtml = await construction.text()
+  assert.equal(construction.status, 200)
+  const estimate = constructionHtml.match(/<section[^>]*id="wd5-price-estimate"[^>]*>[\s\S]*?<\/section>/)?.[0]
+  assert.ok(estimate, 'construction landing renders the WD5 estimator before JavaScript')
+  assert.match(estimate, /Калькулятор аренды Karcher WD5/)
+  assert.match(estimate, /type="date"/)
+  assert.match(estimate, /<option value="30">30 суток<\/option>/)
+  assert.match(estimate, /href="\/booking\?equipment=karcher-wd5"/)
+  assert.doesNotMatch(estimate, /0 ₽/)
+
   const monthlyPage = await fetch(`${origin}/arenda-tehniki-na-mesyac-moskva`)
   const monthlyHtml = await monthlyPage.text()
   const monthlyPuzziRow = monthlyHtml.match(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?href="\/equipment\/karcher-puzzi-8-1"[\s\S]*?<\/tr>/)?.[0]

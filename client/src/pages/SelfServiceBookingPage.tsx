@@ -10,6 +10,7 @@ import { getLeadContext } from '../lib/contactLinks'
 import {
   buildSelectedEquipmentList,
   buildSingleBookingEquipmentPayload,
+  buildDatedBookingRange,
   buildUrgentBookingDates,
   calculateMultiEquipmentTotal,
   getJblMicrophoneUpsell,
@@ -89,7 +90,8 @@ export default function SelfServiceBookingPage() {
   const todayDates = buildUrgentBookingDates('today', renderNow)
   const tomorrowDates = buildUrgentBookingDates('tomorrow', renderNow)
   const today = todayDates.startDate
-  const initialDates = searchParams.get('when') === 'tomorrow' ? tomorrowDates : todayDates
+  const requestedDates = buildDatedBookingRange(searchParams.get('startDate'), Number(searchParams.get('rentalDays')), today)
+  const initialDates = requestedDates || (searchParams.get('when') === 'tomorrow' ? tomorrowDates : todayDates)
   const { data: equipmentResponse, isLoading } = useEquipment({ limit: 100 })
   const { data: officesResponse, isLoading: isOfficesLoading } = usePublicOffices()
   const createBookingMutation = useCreateBooking()

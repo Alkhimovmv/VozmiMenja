@@ -7,6 +7,7 @@ import { getTelegramUrl } from '../lib/contactLinks'
 import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
 import faqContent from '../content/faq.json'
 import HeroPriceCta from '../components/HeroPriceCta'
+import Wd5RentalEstimate from '../components/equipment/Wd5RentalEstimate'
 
 const pageUrl = 'https://vozmimenya.ru/arenda-stroitelnogo-pylesosa-posle-remonta-moskva'
 const wd5Href = '/equipment/karcher-wd5'
@@ -202,6 +203,8 @@ export default function ConstructionVacuumAfterRenovationPage() {
           </div>
         </div>
       </section>
+
+      <Wd5RentalEstimate />
 
       <section className="py-14 md:py-18">
         <div className="container mx-auto px-4">
