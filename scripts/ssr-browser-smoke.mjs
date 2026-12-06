@@ -115,6 +115,17 @@ const instrumentation = `<script>
       document.querySelector('#vybor-modeli a[href="/booking?equipment=karcher-puzzi-10-1"]')?.click();
     }, 1000);
   }
+  if (location.pathname === '/arenda-audiooborudovaniya-moskva') {
+    window.dataLayer ||= [];
+    setTimeout(() => {
+      document.documentElement.dataset.audioFitsViewport = String(document.documentElement.scrollWidth <= innerWidth);
+      document.querySelector('#jbl-s-mikrofonami a[href^="/booking?equipment=jbl-partybox-320"]')?.click();
+      document.documentElement.dataset.audioBookingTracked = String(window.dataLayer.some(
+        item => item?.event === 'booking_click' && item.source === 'category_audio_kit'
+      ));
+      document.documentElement.dataset.audioBookingCampaign = new URLSearchParams(location.search).get('utm_campaign') || '';
+    }, 1000);
+  }
   if (location.pathname === '/blog/kak-ubrat-stroitelnuyu-pyl-posle-remonta') {
     setTimeout(() => document.querySelector('a[href$="#wd5-price-estimate"]')?.click(), 1000);
   }
@@ -180,6 +191,7 @@ function createGateway({ apiOrigin, ssrOrigin }) {
         response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
         let scenarioPath = '/blog/test-karaoke'
         if (url.searchParams.has('catalog')) scenarioPath = '/arenda-pylesosov-moskva?choose'
+        if (url.searchParams.has('audio')) scenarioPath = '/arenda-audiooborudovaniya-moskva?utm_source=yandex_maps&amp;utm_medium=profile&amp;utm_campaign=volzhskaya'
         if (url.searchParams.has('wd5')) scenarioPath = '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva?wd5-estimate-test'
         response.end(`<!doctype html><iframe width="390" height="844" src="${scenarioPath}"></iframe><script>
           const frame = document.querySelector('iframe');
@@ -338,6 +350,17 @@ async function main() {
       if (width) assert.equal(attribute(page, 'data-viewport-width'), width, url)
     }
 
+    const audioBooking = await dumpDom(`${origin}/__mobile-smoke?audio=1`)
+    assert.equal(attribute(audioBooking, 'data-hydration-errors'), '[]')
+    assert.equal(attribute(audioBooking, 'data-audio-fits-viewport'), 'true')
+    assert.equal(attribute(audioBooking, 'data-audio-booking-tracked'), 'true')
+    assert.equal(attribute(audioBooking, 'data-audio-booking-campaign'), 'volzhskaya')
+    assert.equal(attribute(audioBooking, 'data-spa-path'), '/booking')
+    assert.equal(attribute(audioBooking, 'data-viewport-width'), '390')
+    assert.deepEqual(attribute(audioBooking, 'data-booking-selected')?.split(',').sort(), [
+      'jbl-partybox-wireless-microphones', 'test-jbl-partybox-320',
+    ])
+
     const catalogBooking = await dumpDom(`${origin}/__mobile-smoke?catalog=1`)
     assert.equal(attribute(catalogBooking, 'data-hydration-errors'), '[]')
     assert.equal(attribute(catalogBooking, 'data-catalog-fits-viewport'), 'true')
@@ -377,7 +400,7 @@ async function main() {
 
     const rssMb = process.memoryUsage().rss / 1024 / 1024
     assert.ok(rssMb < 256, `SSR smoke process exceeded 256MB RSS (${rssMb.toFixed(1)}MB)`)
-    process.stdout.write(`SSR hydration and booking passed (Puzzi article desktop, karaoke, Puzzi catalog and WD5 estimate at 390px, booking_cta_click); max local TTFB ${Math.max(...timings).toFixed(1)}ms; RSS ${rssMb.toFixed(1)}MB\n`)
+    process.stdout.write(`SSR hydration and booking passed (Puzzi article desktop, karaoke, JBL and Puzzi catalog and WD5 estimate at 390px, booking_cta_click); max local TTFB ${Math.max(...timings).toFixed(1)}ms; RSS ${rssMb.toFixed(1)}MB\n`)
   } finally {
     await Promise.all([close(gateway), close(ssr), close(api)])
     delete process.env.SSR_API_URL

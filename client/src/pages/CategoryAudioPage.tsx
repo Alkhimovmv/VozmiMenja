@@ -10,12 +10,24 @@ import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/conta
 import faqContent from '../content/faq.json'
 import HeroPriceCta from '../components/HeroPriceCta'
 import { buildCategoryItemList } from '../lib/categoryStructuredData'
+import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
+import { formatKitPrice, getKitPrices, jblKaraokeKits } from '../lib/jblKaraokeKits'
+import seoMeta from '../content/seoMeta.json'
+
+const pagePath = '/arenda-audiooborudovaniya-moskva'
+const pageUrl = `https://vozmimenya.ru${pagePath}`
+const karaokePath = '/arenda-karaoke-komplekta-moskva'
 
 export default function CategoryAudioPage() {
   const [page] = useState(1)
   const category = 'Аудиооборудование'
 
   const { data, isLoading, error } = useEquipment({ page, limit: 12, category })
+  const { data: fullCatalog } = useEquipment({ limit: 200 })
+  const items = fullCatalog?.data || []
+  const microphones = items.find((item) => item.slug === 'mikrofony-jbl')
+  const kits = buildAttributedBookingLinks(jblKaraokeKits, 'karaoke-kit', getLeadContext(pageUrl))
+  const { title, description, h1 } = seoMeta[pagePath]
 
   // Прокручиваем к каталогу только по явной ссылке на #catalog: при обычном входе H1 и вводный текст остаются на экране.
   useEffect(() => {
@@ -47,9 +59,9 @@ export default function CategoryAudioPage() {
   const categoryStructuredData = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Аренда колонок JBL и аудиооборудования в Москве',
-    description: 'JBL PartyBox 320 и 710, микрофоны JBL и DJI Mic 2 в аренду. Самовывоз и возврат через постамат 24/7, доставка по Москве.',
-    url: 'https://vozmimenya.ru/arenda-audiooborudovaniya-moskva',
+    name: h1,
+    description,
+    url: pageUrl,
     mainEntity: buildCategoryItemList(data?.data),
   }
 
@@ -76,10 +88,10 @@ export default function CategoryAudioPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       <SEO
-        title="Аренда колонок JBL и аудиооборудования в Москве | ВозьмиМеня"
-        description="JBL PartyBox 320 и 710, микрофоны JBL и DJI Mic 2 в аренду в Москве. Постамат 24/7, доставка, подбор комплекта и бронь онлайн."
+        title={title}
+        description={description}
         keywords="аренда колонки jbl москва, аренда jbl partybox, прокат колонок, аренда аудиооборудования, микрофоны в аренду"
-        url="https://vozmimenya.ru/arenda-audiooborudovaniya-moskva"
+        url={pageUrl}
         structuredData={[categoryStructuredData, faqStructuredData]}
       />
 
@@ -92,25 +104,67 @@ export default function CategoryAudioPage() {
             <span>Аренда аудиооборудования</span>
           </div>
           <h1 className="text-white text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
-            Аренда колонок JBL и аудиооборудования в Москве
+            {h1}
           </h1>
           <p className="text-blue-100 text-lg max-w-2xl mb-8">
             JBL PartyBox 320 и 710 для вечеринок, залов и дачи. Микрофоны для караоке,
             поздравлений и съёмки можно добавить в ту же заявку.
           </p>
-          <HeroPriceCta slugs={['jbl-partybox-320', 'jbl-partybox-710', 'dji-mic-2', 'mikrofony-jbl']} bookingHref="/booking" source="category_audio_hero" />
+          <HeroPriceCta slugs={['jbl-partybox-320', 'jbl-partybox-710']} bookingHref="/booking" source="category_audio_hero" />
           <div className="flex flex-col sm:flex-row gap-3">
             <a href={getTelegramUrl()} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('telegram_click', { source: 'category_audio_hero' })} className="btn bg-white text-primary hover:bg-blue-50 shadow-sm">
               Написать в Telegram
             </a>
+            <a href="#jbl-s-mikrofonami" className="btn border border-white/20 bg-white/10 text-white hover:bg-white/20">
+              JBL с двумя микрофонами
+            </a>
             <a href="#catalog" className="btn border border-white/20 bg-white/10 text-white hover:bg-white/20">
-              Смотреть аудио
+              Каталог аудио
             </a>
           </div>
         </div>
       </section>
 
-      <CatalogSelectionGuide path="/arenda-audiooborudovaniya-moskva" equipment={data?.data} />
+      <section id="jbl-s-mikrofonami" className="scroll-mt-24 py-8">
+        <div className="container mx-auto px-4">
+          <h2 className="mb-2 text-2xl font-extrabold text-gray-900">Колонка JBL с двумя микрофонами</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {kits.map((kit) => {
+              const prices = getKitPrices(items.find((item) => item.slug === kit.equipment[0]), microphones)
+
+              return (
+                <div key={kit.speaker} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <h3 className="font-bold text-gray-900">{kit.speaker} + два микрофона JBL</h3>
+                  <p className="mt-1 text-sm text-slate-600">{kit.description}</p>
+                  {prices && (
+                    <div className="mt-3 text-sm text-slate-700">
+                      <p className="font-semibold">{formatKitPrice.format(prices.oneDay)} за комплект на 1 сутки{prices.hasWeekendRate ? ' (пн–чт)' : ''}</p>
+                      {prices.hasWeekendRate && (
+                        <p>{formatKitPrice.format(prices.weekend)} за комплект на 1 сутки (пт–вс)</p>
+                      )}
+                    </div>
+                  )}
+                  <Link
+                    to={kit.href}
+                    onClick={() => trackEvent('booking_click', { source: 'category_audio_kit', equipment: kit.equipment[0] })}
+                    className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white"
+                  >
+                    Забронировать комплект
+                  </Link>
+                </div>
+              )
+            })}
+          </div>
+          <p className="mt-3 text-sm text-slate-600">
+            Наличие на даты подтвердим после заявки.{' '}
+            <Link to={karaokePath} className="font-semibold text-primary underline underline-offset-2">
+              Что входит в караоке-комплект
+            </Link>
+          </p>
+        </div>
+      </section>
+
+      <CatalogSelectionGuide path={pagePath} equipment={data?.data} />
 
       {/* Catalog */}
       <section id="catalog" className="py-12">
@@ -154,7 +208,7 @@ export default function CategoryAudioPage() {
               <Link to="/equipment/jbl-partybox-710" className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors">
                 Смотреть PartyBox 710
               </Link>
-              <Link to="/arenda-karaoke-komplekta-moskva" className="px-4 py-2 bg-amber-400 text-slate-950 rounded-xl text-sm font-semibold hover:bg-amber-300 transition-colors">
+              <Link to={karaokePath} className="px-4 py-2 bg-amber-400 text-slate-950 rounded-xl text-sm font-semibold hover:bg-amber-300 transition-colors">
                 Колонка + два микрофона
               </Link>
               <Link to="/blog/kolonka-dlya-vecherinki-kakuyu-jbl-partybox-vzyat-v-arendu" className="px-4 py-2 bg-[#F8FAFC] text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">

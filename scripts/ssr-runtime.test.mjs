@@ -307,6 +307,18 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(textContent(kitHtml), /3 600 ₽ за комплект на 1 сутки \(пн–чт\)/)
   assert.match(textContent(kitHtml), /4 400 ₽ за комплект на 1 сутки \(пт–вс\)/)
 
+  const audioPage = await fetch(`${origin}/arenda-audiooborudovaniya-moskva`)
+  assert.equal(audioPage.status, 200)
+  const audioHtml = await audioPage.text()
+  const audioKits = audioHtml.match(/<section[^>]*id="jbl-s-mikrofonami"[^>]*>[\s\S]*?<\/section>/)?.[0]
+  assert.ok(audioKits, 'audio category renders the two JBL kits before JavaScript')
+  assert.match(textContent(audioKits), /3 600 ₽ за комплект на 1 сутки \(пн–чт\)/)
+  assert.match(textContent(audioKits), /4 400 ₽ за комплект на 1 сутки \(пт–вс\)/)
+  for (const slug of ['jbl-partybox-320', 'jbl-partybox-710']) {
+    assert.match(audioKits, new RegExp(`href="/booking\\?equipment=${slug}%2Cjbl-partybox-wireless-microphones&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=karaoke-kit"`))
+  }
+  assert.match(audioKits, /href="\/arenda-karaoke-komplekta-moskva"/)
+
   const monthlyPage = await fetch(`${origin}/arenda-tehniki-na-mesyac-moskva`)
   const monthlyHtml = await monthlyPage.text()
   const monthlyPuzziRow = monthlyHtml.match(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?href="\/equipment\/karcher-puzzi-8-1"[\s\S]*?<\/tr>/)?.[0]

@@ -6,8 +6,7 @@ import { trackEvent } from '../lib/analytics'
 import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import HeroPriceCta from '../components/HeroPriceCta'
 import { useEquipment } from '../hooks/useEquipment'
-import type { Equipment } from '../types'
-import { getOneDayPrice } from '../utils/pricing'
+import { formatKitPrice, getKitPrices, jblKaraokeKits } from '../lib/jblKaraokeKits'
 
 const pagePath = '/arenda-karaoke-komplekta-moskva'
 const pageUrl = `https://vozmimenya.ru${pagePath}`
@@ -19,7 +18,7 @@ const faqItems = [
   },
   {
     question: 'Какую колонку выбрать: PartyBox 320 или 710?',
-    answer: 'Для квартиры и небольшой компании обычно достаточно PartyBox 320. Для большого помещения, дачи, танцев и более плотного звука лучше рассмотреть PartyBox 710.',
+    answer: 'Для квартиры и небольшой компании обычно достаточно PartyBox 320 с аккумулятором. Для большого зала и танцев подойдёт PartyBox 710, если есть розетка 220 В.',
   },
   {
     question: 'Можно ли оформить колонку и микрофоны одной заявкой?',
@@ -52,49 +51,12 @@ const structuredData = [
   },
 ]
 
-const kits = [
-  {
-    name: 'Домашнее караоке',
-    speaker: 'JBL PartyBox 320',
-    description: 'Для квартиры, дня рождения, небольшой дачи и компании, где не нужен максимальный запас громкости.',
-    equipment: ['jbl-partybox-320', 'jbl-partybox-wireless-microphones'],
-    equipmentHref: '/equipment/jbl-partybox-320',
-  },
-  {
-    name: 'Караоке для зала и праздника',
-    speaker: 'JBL PartyBox 710',
-    description: 'Для большого помещения, танцев, шумной компании и более мощного звука с плотным басом.',
-    equipment: ['jbl-partybox-710', 'jbl-partybox-wireless-microphones'],
-    equipmentHref: '/equipment/jbl-partybox-710',
-  },
-]
-
-const formatKitPrice = new Intl.NumberFormat('ru-RU', {
-  style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
-})
-
-function getKitPrices(speaker: Equipment | undefined, microphones: Equipment | undefined) {
-  if (!speaker || !microphones) return null
-
-  const speakerDay = getOneDayPrice(speaker.pricing, speaker.pricePerDay)
-  const microphonesDay = getOneDayPrice(microphones.pricing, microphones.pricePerDay)
-  if (speakerDay <= 0 || microphonesDay <= 0) return null
-
-  const speakerWeekend = Number(speaker.pricing?.weekendDay) || speakerDay
-  const microphonesWeekend = Number(microphones.pricing?.weekendDay) || microphonesDay
-  return {
-    oneDay: speakerDay + microphonesDay,
-    weekend: speakerWeekend + microphonesWeekend,
-    hasWeekendRate: speakerWeekend !== speakerDay || microphonesWeekend !== microphonesDay,
-  }
-}
-
 export default function KaraokeKitRentalPage() {
   const { title, description, h1 } = seoMeta[pagePath]
   const { data } = useEquipment({ limit: 200 })
   const equipment = data?.data || []
   const microphones = equipment.find((item) => item.slug === 'mikrofony-jbl')
-  const attributedKits = buildAttributedBookingLinks(kits, 'karaoke-kit', getLeadContext(pageUrl))
+  const attributedKits = buildAttributedBookingLinks(jblKaraokeKits, 'karaoke-kit', getLeadContext(pageUrl))
   const primaryBookingHref = attributedKits[0].href
   const kitOptions = attributedKits.map((kit) => ({
     ...kit,
