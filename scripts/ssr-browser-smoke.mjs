@@ -70,6 +70,9 @@ function createMockApi() {
       return
     }
     if (url.pathname === `/api/articles/slug/${article.slug}`) return json(response, article)
+    if (url.pathname === '/api/articles/slug/kak-ubrat-stroitelnuyu-pyl-posle-remonta') {
+      return json(response, { ...article, slug: 'kak-ubrat-stroitelnuyu-pyl-posle-remonta' })
+    }
     if (url.pathname === `/api/articles/slug/${karaoke.slug}`) return json(response, karaoke)
     if (url.pathname === '/api/articles' || url.pathname.startsWith('/api/articles/popular') || url.pathname.startsWith('/api/articles/recent')) return json(response, [article])
     return json(response, { message: 'not found' }, 404)
@@ -112,6 +115,9 @@ const instrumentation = `<script>
       document.querySelector('#vybor-modeli a[href="/booking?equipment=karcher-puzzi-10-1"]')?.click();
     }, 1000);
   }
+  if (location.pathname === '/blog/kak-ubrat-stroitelnuyu-pyl-posle-remonta') {
+    setTimeout(() => document.querySelector('a[href$="#wd5-price-estimate"]')?.click(), 1000);
+  }
   if (new URLSearchParams(location.search).has('wd5-estimate-test')) {
     window.dataLayer ||= [];
     const data = document.documentElement.dataset;
@@ -143,6 +149,10 @@ const instrumentation = `<script>
     document.documentElement.dataset.whatsapp = String(Boolean(document.querySelector('a[href^="https://wa.me/"]')));
     document.documentElement.dataset.bookingForm = String(Boolean(document.querySelector('form')));
     document.documentElement.dataset.viewportWidth = String(innerWidth);
+    if (location.hash === '#wd5-price-estimate') {
+      const target = document.querySelector(location.hash)?.getBoundingClientRect();
+      document.documentElement.dataset.wd5AnchorVisible = String(Boolean(target && target.top >= 0 && target.top < innerHeight));
+    }
     if (document.documentElement.dataset.wd5Week) {
       document.documentElement.dataset.wd5BookingStart = document.querySelector('input[name="startDate"]')?.value || '';
       document.documentElement.dataset.wd5BookingEnd = document.querySelector('input[name="endDate"]')?.value || '';
@@ -359,6 +369,11 @@ async function main() {
     assert.equal(attribute(estimate, 'data-booking-source'), 'wd5_rental_estimate')
     assert.equal(attribute(estimate, 'data-wd5-booking-start'), '2099-12-04')
     assert.equal(attribute(estimate, 'data-wd5-booking-end'), '2099-12-11')
+
+    const fromGuide = await dumpDom(`${origin}/blog/kak-ubrat-stroitelnuyu-pyl-posle-remonta`)
+    assert.equal(attribute(fromGuide, 'data-hydration-errors'), '[]')
+    assert.equal(attribute(fromGuide, 'data-spa-path'), '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva')
+    assert.equal(attribute(fromGuide, 'data-wd5-anchor-visible'), 'true')
 
     const rssMb = process.memoryUsage().rss / 1024 / 1024
     assert.ok(rssMb < 256, `SSR smoke process exceeded 256MB RSS (${rssMb.toFixed(1)}MB)`)

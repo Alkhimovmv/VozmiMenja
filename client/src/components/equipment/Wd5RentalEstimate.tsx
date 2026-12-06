@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useEquipment } from '../../hooks/useEquipment'
 import { trackEvent } from '../../lib/analytics'
 import { buildDatedBookingRange, buildUrgentBookingDates } from '../../lib/selfServiceBooking'
@@ -22,6 +22,14 @@ export default function Wd5RentalEstimate() {
   const today = buildUrgentBookingDates('today', new Date(nowIso)).startDate
   const [startDate, setStartDate] = useState('')
   const [days, setDays] = useState(1)
+  const { hash } = useLocation()
+
+  useEffect(() => {
+    if (hash !== '#wd5-price-estimate') return
+    const frame = requestAnimationFrame(() => document.getElementById('wd5-price-estimate')?.scrollIntoView())
+    return () => cancelAnimationFrame(frame)
+  }, [hash])
+
   const dates = buildDatedBookingRange(startDate, days, today)
   const estimate = wd5 && hasTariff && dates
     ? getRentalPriceSummary(wd5.pricing, days, wd5.pricePerDay, { startDate })

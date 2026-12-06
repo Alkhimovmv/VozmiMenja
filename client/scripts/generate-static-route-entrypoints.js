@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { articleCategoryHubs, pickRelatedArticles, RELATED_ARTICLES_LIMIT } from '../src/lib/relatedArticles.js'
+import { articleCategoryHubs, articleToolLinks, pickRelatedArticles, RELATED_ARTICLES_LIMIT } from '../src/lib/relatedArticles.js'
 import { micromark } from 'micromark'
 import { gfm, gfmHtml } from 'micromark-extension-gfm'
 
@@ -1210,13 +1210,27 @@ function scenarioPriceBlock(route, remoteData, heading) {
 
 // Стоимость караоке-комплекта: колонка + беспроводные микрофоны JBL за 1 сутки.
 function karaokeKitPrices(remoteData) {
-  const items = [...remoteData.equipmentBySlug.values()]
-  const microphones = items.find(nameIncludes('микрофоны jbl'))
-  const speakers = items.filter(nameIncludes('partybox')).sort((a, b) => getOneDayPrice(a) - getOneDayPrice(b))
-  if (!microphones || !speakers.length || !getOneDayPrice(microphones)) return ''
-  const kitPrice = (speaker) => getOneDayPrice(speaker) + getOneDayPrice(microphones)
-  const kits = speakers.map((speaker) => `<li>${escapeHtml(speaker.name)} + ${escapeHtml(microphones.name)} — ${escapeHtml(formatPrice(kitPrice(speaker)))} ₽ за сутки</li>`).join('')
-  return `<h2>Сколько стоит караоке-комплект</h2><p>Комплект — от ${escapeHtml(formatPrice(kitPrice(speakers[0])))} ₽ в сутки.</p><ul>${kits}</ul>`
+  const microphones = remoteData.equipmentBySlug.get('mikrofony-jbl')
+  const microphoneDay = getOneDayPrice(microphones)
+  if (microphoneDay <= 0) return ''
+
+  const microphoneWeekend = Number(normalizePricing(microphones.pricing).weekendDay) || microphoneDay
+  const speakers = ['jbl-partybox-320', 'jbl-partybox-710']
+    .map((slug) => remoteData.equipmentBySlug.get(slug))
+    .filter((speaker) => getOneDayPrice(speaker) > 0)
+  if (!speakers.length) return ''
+
+  const kits = speakers.map((speaker) => {
+    const speakerDay = getOneDayPrice(speaker)
+    const speakerWeekend = Number(normalizePricing(speaker.pricing).weekendDay) || speakerDay
+    const oneDay = speakerDay + microphoneDay
+    const weekend = speakerWeekend + microphoneWeekend
+    const hasWeekendRate = speakerWeekend !== speakerDay || microphoneWeekend !== microphoneDay
+    const rates = `${escapeHtml(formatPrice(oneDay))} ₽ за комплект на 1 сутки${hasWeekendRate ? ' (пн–чт)' : ''}`
+    const weekendRate = hasWeekendRate ? `. ${escapeHtml(formatPrice(weekend))} ₽ за комплект на 1 сутки (пт–вс)` : ''
+    return `<li>${escapeHtml(speaker.name)} + ${escapeHtml(microphones.name)}. ${rates}${weekendRate}.</li>`
+  }).join('')
+  return `<h2>Сколько стоит караоке-комплект</h2><ul>${kits}</ul>`
 }
 
 function productsByCategory(remoteData, predicate, limit = 8) {
@@ -1447,10 +1461,12 @@ function buildArticleBody(article, remoteData) {
 
   const hub = articleCategoryHubs.find((item) => item.match.test(article.category || ''))
   const related = relatedArticleLinks(article, remoteData)
+  const toolLink = articleToolLinks[article.slug]
   // Лид (excerpt) уже выводит pageShell под H1, поэтому здесь его не повторяем.
   const sections = [
     articleByline(article),
     articleCoverHtml(article),
+    toolLink ? linkList([toolLink]) : '',
     `<article data-static-article="true">${articleMarkdownToHtml(article.content)}</article>`,
     `<h2>Взять технику в аренду</h2>${linkList([
       ...(hub ? [hub] : []),
@@ -1497,7 +1513,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
     ],
     '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva': [
       scenarioPriceBlock('/arenda-stroitelnogo-pylesosa-posle-remonta-moskva', remoteData, 'Техника для уборки после ремонта: цены'),
-      '<h2>Стоимость аренды Karcher WD5 на ваши даты</h2><p><a href="/booking?equipment=karcher-wd5">Выбрать даты и рассчитать стоимость WD5</a></p>',
+      '<section id="wd5-price-estimate"><h2>Стоимость аренды Karcher WD5 на ваши даты</h2><p><a href="/booking?equipment=karcher-wd5">Выбрать даты и рассчитать стоимость WD5</a></p></section>',
       `<p>Строительный пылесос нужен для сухой пыли, мусора и финишной уборки после ремонта. Перед бронью уточняем площадь, тип загрязнения и подходящий комплект.</p>`,
     ],
     '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva': [

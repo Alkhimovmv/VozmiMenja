@@ -10,7 +10,7 @@ import { trackEvent } from '../lib/analytics'
 import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../lib/utils'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/contactLinks'
 import { extractArticleBookingLinks } from '../lib/blogBookingCta'
-import { pickRelatedArticles } from '../lib/relatedArticles'
+import { articleToolLinks, pickRelatedArticles } from '../lib/relatedArticles'
 import NotFoundPage from './NotFoundPage'
 
 const rentalCtas = {
@@ -169,6 +169,7 @@ export default function BlogArticlePage() {
   }
   const faqItems = extractFaqFromMarkdown(article.content)
   const bookingLinks = extractArticleBookingLinks(article.content)
+  const toolLink = articleToolLinks[article.slug]
   const faqStructuredData = faqItems.length > 0
     ? {
         '@context': 'https://schema.org',
@@ -239,6 +240,15 @@ export default function BlogArticlePage() {
           <p className="text-lg text-gray-700 leading-relaxed mb-8 p-5 bg-blue-50 rounded-2xl border-l-4 border-[#2563EB]">
             {article.excerpt}
           </p>
+
+          {toolLink && (
+            <Link
+              to={toolLink.href}
+              className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"
+            >
+              {toolLink.label}
+            </Link>
+          )}
 
           {bookingLinks.length > 0 ? (
             <div className="mb-8 flex flex-col gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 sm:flex-row sm:items-center">

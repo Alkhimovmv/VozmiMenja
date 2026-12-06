@@ -10,6 +10,13 @@ export const articleCategoryHubs = [
   { match: /аудио/i, href: '/arenda-audiooborudovaniya-moskva', label: 'Колонки JBL и микрофоны в аренду' },
 ]
 
+export const articleToolLinks = {
+  'kak-ubrat-stroitelnuyu-pyl-posle-remonta': {
+    href: '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva#wd5-price-estimate',
+    label: 'Рассчитать стоимость аренды Karcher WD5',
+  },
+}
+
 function articleTags(article) {
   return new Set(String(article?.tags || '').toLowerCase().split(',').map((tag) => tag.trim()).filter(Boolean))
 }

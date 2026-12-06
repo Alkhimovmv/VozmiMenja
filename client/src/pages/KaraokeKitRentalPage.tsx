@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import seoMeta from '../content/seoMeta.json'
-import { ArrowRight, CheckCircle2, Clock3, MapPin, Mic2, Music2, ShieldCheck, Speaker } from 'lucide-react'
+import { ArrowRight, Clock3, MapPin, Mic2, Music2, Speaker } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
 import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import HeroPriceCta from '../components/HeroPriceCta'
+import { useEquipment } from '../hooks/useEquipment'
+import type { Equipment } from '../types'
+import { getOneDayPrice } from '../utils/pricing'
 
 const pagePath = '/arenda-karaoke-komplekta-moskva'
 const pageUrl = `https://vozmimenya.ru${pagePath}`
@@ -53,7 +56,6 @@ const kits = [
   {
     name: 'Домашнее караоке',
     speaker: 'JBL PartyBox 320',
-    speakerPrice: '1 400 ₽/сутки',
     description: 'Для квартиры, дня рождения, небольшой дачи и компании, где не нужен максимальный запас громкости.',
     equipment: ['jbl-partybox-320', 'jbl-partybox-wireless-microphones'],
     equipmentHref: '/equipment/jbl-partybox-320',
@@ -61,18 +63,43 @@ const kits = [
   {
     name: 'Караоке для зала и праздника',
     speaker: 'JBL PartyBox 710',
-    speakerPrice: '2 300 ₽/сутки',
     description: 'Для большого помещения, танцев, шумной компании и более мощного звука с плотным басом.',
     equipment: ['jbl-partybox-710', 'jbl-partybox-wireless-microphones'],
     equipmentHref: '/equipment/jbl-partybox-710',
   },
 ]
 
+const formatKitPrice = new Intl.NumberFormat('ru-RU', {
+  style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
+})
+
+function getKitPrices(speaker: Equipment | undefined, microphones: Equipment | undefined) {
+  if (!speaker || !microphones) return null
+
+  const speakerDay = getOneDayPrice(speaker.pricing, speaker.pricePerDay)
+  const microphonesDay = getOneDayPrice(microphones.pricing, microphones.pricePerDay)
+  if (speakerDay <= 0 || microphonesDay <= 0) return null
+
+  const speakerWeekend = Number(speaker.pricing?.weekendDay) || speakerDay
+  const microphonesWeekend = Number(microphones.pricing?.weekendDay) || microphonesDay
+  return {
+    oneDay: speakerDay + microphonesDay,
+    weekend: speakerWeekend + microphonesWeekend,
+    hasWeekendRate: speakerWeekend !== speakerDay || microphonesWeekend !== microphonesDay,
+  }
+}
+
 export default function KaraokeKitRentalPage() {
-  const title = seoMeta['/arenda-karaoke-komplekta-moskva'].title
-  const description = seoMeta['/arenda-karaoke-komplekta-moskva'].description
+  const { title, description, h1 } = seoMeta[pagePath]
+  const { data } = useEquipment({ limit: 200 })
+  const equipment = data?.data || []
+  const microphones = equipment.find((item) => item.slug === 'mikrofony-jbl')
   const attributedKits = buildAttributedBookingLinks(kits, 'karaoke-kit', getLeadContext(pageUrl))
   const primaryBookingHref = attributedKits[0].href
+  const kitOptions = attributedKits.map((kit) => ({
+    ...kit,
+    prices: getKitPrices(equipment.find((item) => item.slug === kit.equipment[0]), microphones),
+  }))
 
   return (
     <div className="min-h-screen bg-[#F6F7F4] text-slate-950">
@@ -107,9 +134,9 @@ export default function KaraokeKitRentalPage() {
               <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-[#FBBF24]">
                 <Music2 className="h-4 w-4" /> Колонка и два микрофона
               </p>
-              <h1 className="max-w-3xl text-4xl font-black leading-tight text-white md:text-6xl">Аренда караоке-комплекта в Москве</h1>
+              <h1 className="max-w-3xl text-4xl font-black leading-tight text-white md:text-6xl">{h1}</h1>
               <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-200">
-                Выберите JBL PartyBox 320 или 710, добавьте два беспроводных микрофона и отправьте одну заявку на весь комплект.
+                В комплект для караоке входят JBL PartyBox 320 или 710 и два беспроводных микрофона JBL. Выберите колонку и забронируйте всё одной заявкой.
               </p>
               <HeroPriceCta slugs={['jbl-partybox-320', 'jbl-partybox-710']} addonSlugs={['mikrofony-jbl']} bookingHref="/booking?equipment=jbl-partybox-320,jbl-partybox-wireless-microphones" source="landing_karaoke_hero" />
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -150,16 +177,22 @@ export default function KaraokeKitRentalPage() {
             <p className="mt-3 text-slate-600">Микрофоны одинаковые в обоих вариантах. Отличается колонка и её запас громкости.</p>
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
-            {attributedKits.map((kit) => (
+            {kitOptions.map((kit) => (
               <article key={kit.name} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <p className="text-xs font-black uppercase tracking-[.18em] text-[#1D4ED8]">{kit.name}</p>
                 <h3 className="mt-2 text-2xl font-black">{kit.speaker} + Микрофоны JBL</h3>
                 <p className="mt-3 leading-7 text-slate-600">{kit.description}</p>
-                <div className="mt-5 grid gap-2 text-sm">
-                  <div className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-green-700" /> Колонка: {kit.speakerPrice}</div>
-                  <div className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-green-700" /> Два микрофона: 500 ₽/сутки при сроке 1–3 суток</div>
-                  <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-green-700" /> Итог пересчитывается по выбранным датам и тарифам</div>
-                </div>
+                {kit.prices && (
+                  <div className="mt-5 space-y-1 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                    <p>
+                      <strong className="text-base text-slate-950">{formatKitPrice.format(kit.prices.oneDay)}</strong> за комплект на 1 сутки{kit.prices.hasWeekendRate ? ' (пн–чт)' : ''}
+                    </p>
+                    {kit.prices.hasWeekendRate && (
+                      <p><strong className="text-slate-950">{formatKitPrice.format(kit.prices.weekend)}</strong> за комплект на 1 сутки (пт–вс)</p>
+                    )}
+                  </div>
+                )}
+                <p className="mt-3 text-xs text-slate-600">Итог за выбранные даты рассчитает форма бронирования.</p>
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <Link
                     to={kit.href}

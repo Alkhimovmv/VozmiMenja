@@ -164,6 +164,9 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
       { id: 2, name: 'Динамо', address: 'Москва, улица Расковой, 1' },
     ] })
     if (url.pathname === `/api/articles/slug/${article.slug}`) return json(article)
+    if (url.pathname === '/api/articles/slug/kak-ubrat-stroitelnuyu-pyl-posle-remonta') {
+      return json({ ...article, slug: 'kak-ubrat-stroitelnuyu-pyl-posle-remonta' })
+    }
     if (url.pathname === '/api/articles' || url.pathname.startsWith('/api/articles/popular') || url.pathname.startsWith('/api/articles/recent')) return json([article])
 
     response.writeHead(404, { 'Content-Type': 'application/json' })
@@ -293,6 +296,16 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(estimate, /<option value="30">30 суток<\/option>/)
   assert.match(estimate, /href="\/booking\?equipment=karcher-wd5"/)
   assert.doesNotMatch(estimate, /0 ₽/)
+
+  const dustGuide = await fetch(`${origin}/blog/kak-ubrat-stroitelnuyu-pyl-posle-remonta`)
+  assert.equal(dustGuide.status, 200)
+  assert.match(await dustGuide.text(), /href="\/arenda-stroitelnogo-pylesosa-posle-remonta-moskva#wd5-price-estimate"/)
+
+  const kitPage = await fetch(`${origin}/arenda-karaoke-komplekta-moskva`)
+  const kitHtml = await kitPage.text()
+  assert.match(htmlHead(kitHtml), /Аренда колонки JBL с микрофонами в Москве/)
+  assert.match(textContent(kitHtml), /3 600 ₽ за комплект на 1 сутки \(пн–чт\)/)
+  assert.match(textContent(kitHtml), /4 400 ₽ за комплект на 1 сутки \(пт–вс\)/)
 
   const monthlyPage = await fetch(`${origin}/arenda-tehniki-na-mesyac-moskva`)
   const monthlyHtml = await monthlyPage.text()
