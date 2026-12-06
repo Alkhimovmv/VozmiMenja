@@ -285,6 +285,35 @@ backup_database() {
     print_success "Бэкапы созданы"
 }
 
+# IndexNow: готовим очередь до замены Nginx root, отправляем после проверки релиза.
+prepare_indexnow_release() {
+    local pending="$PROJECT_DIR/logs/indexnow-pending.txt"
+
+    if ! mkdir -p "$PROJECT_DIR/logs" || ! node "$PROJECT_DIR/scripts/indexnow-submit.mjs" diff-built \
+        --before /var/www/html/vozmimenya.ru --after "$1" --out "$pending"; then
+        print_warning "Не удалось обновить очередь IndexNow. Предыдущая очередь сохранена."
+    fi
+}
+
+submit_indexnow_release() {
+    local pending="$PROJECT_DIR/logs/indexnow-pending.txt"
+    local public_dir=/var/www/html/vozmimenya.ru
+    [ -s "$pending" ] || return 0
+
+    if (
+        set -o pipefail
+        {
+            date -Is
+            node "$PROJECT_DIR/scripts/indexnow-submit.mjs" submit --file "$pending" \
+                --verify-sitemap "$PROJECT_DIR/client/dist/sitemap.xml" --key-dir "$public_dir"
+        } 2>&1 | tee -a "$PROJECT_DIR/logs/indexnow.log"
+    ); then
+        rm -f "$pending" || print_warning "Не удалось очистить принятую очередь IndexNow."
+    else
+        print_warning "IndexNow не принял очередь. Повторите отправку после проверки доступности сайта."
+    fi
+}
+
 # ================================================================================
 # Сборка проектов
 # ================================================================================
@@ -349,6 +378,7 @@ build_projects() {
 
         # Копирование собранного frontend в директорию nginx
         if [ -d "client/dist" ]; then
+            prepare_indexnow_release "$PROJECT_DIR/client/dist"
             echo "Копирование Frontend в /var/www/html/vozmimenya.ru..."
             # Новую сборку готовим рядом и подменяем каталог целиком: сайт не отдаёт 404 во время копирования.
             rm -rf /var/www/html/vozmimenya.ru.new /var/www/html/vozmimenya.ru.old
@@ -586,6 +616,7 @@ deploy() {
     setup_nginx
     start_pm2
     reload_nginx_after_health
+    submit_indexnow_release
 
     print_success "🎉 РАЗВЕРТЫВАНИЕ ЗАВЕРШЕНО"
     show_status
@@ -605,6 +636,7 @@ update() {
     install_project_dependencies
     build_projects
     restart_services
+    submit_indexnow_release
 
     print_success "🎉 ОБНОВЛЕНИЕ ЗАВЕРШЕНО"
     show_status
@@ -640,6 +672,19 @@ main() {
         update)
             update "$@"
             ;;
+        indexnow-plan)
+            check_root "$@"
+            if [ -z "${2:-}" ] || [ ! -s "$2/sitemap.xml" ]; then
+                print_error "Укажите каталог новой сборки с sitemap.xml"
+                exit 1
+            fi
+            prepare_indexnow_release "$2"
+            ;;
+        indexnow-submit)
+            check_root "$@"
+            wait_for_health "http://127.0.0.1:3004/health" "VozmiMenja SSR"
+            submit_indexnow_release
+            ;;
         restart)
             check_root "$@"
             restart_services
@@ -652,12 +697,14 @@ main() {
             show_status
             ;;
         *)
-            echo "Использование: $0 {install|deploy|update|restart|stop|status}"
+            echo "Использование: $0 {install|deploy|update|indexnow-plan|indexnow-submit|restart|stop|status}"
             echo ""
             echo "Команды:"
             echo "  install  - Установка системных зависимостей (Node.js, PM2, Nginx)"
             echo "  deploy   - Полное развертывание (установка зависимостей + сборка + запуск)"
             echo "  update   - Обновление (пересборка + перезапуск)"
+            echo "  indexnow-plan <dist> - Сохранить очередь URL до переключения фронтенда"
+            echo "  indexnow-submit      - Отправить очередь после переключения фронтенда"
             echo "  restart  - Перезапуск всех сервисов"
             echo "  stop     - Остановка PM2 приложений"
             echo "  status   - Показать статус сервисов"
