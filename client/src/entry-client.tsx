@@ -5,6 +5,7 @@ import { HydrationBoundary, QueryClientProvider, type DehydratedState } from '@t
 import { HelmetProvider } from 'react-helmet-async'
 import App from './App'
 import { createAppQueryClient } from './query/queryClient'
+import { getLeadContext } from './lib/leadAttribution'
 import { RenderEnvironmentProvider } from './ssr/RenderEnvironmentProvider'
 import './index.css'
 
@@ -33,6 +34,7 @@ function normalizeLegacyPagesRedirect() {
 }
 
 normalizeLegacyPagesRedirect()
+if (!window.location.pathname.startsWith('/admin')) getLeadContext()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Root element not found')

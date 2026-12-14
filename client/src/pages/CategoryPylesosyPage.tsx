@@ -101,7 +101,13 @@ export default function CategoryPylesosyPage() {
             Самовывоз и возврат через постамат 24/7 или доставка по Москве.
           </p>
           <HeroPriceCta slugs={['karcher-puzzi-8-1', 'karcher-puzzi-10-1', 'karcher-wd5', 'karcher-sc4']} bookingHref="/booking" source="category_cleaning_hero" />
-          <div className="flex flex-col sm:flex-row gap-3 mb-10">
+          <div className="flex flex-col flex-wrap gap-3 mb-10 sm:flex-row">
+            <Link
+              to="/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva"
+              className="btn border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              Выбрать моющий пылесос Karcher Puzzi
+            </Link>
             <a href={getTelegramUrl()} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('telegram_click', { source: 'category_pylesosy_hero' })} className="btn bg-white text-primary hover:bg-blue-50">
               Написать в Telegram
             </a>

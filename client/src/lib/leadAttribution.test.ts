@@ -129,9 +129,10 @@ Object.defineProperty(globalThis, 'window', {
   configurable: true,
   value: mockWindow,
 })
+const mockDocument = { referrer: 'https://vk.com/' }
 Object.defineProperty(globalThis, 'document', {
   configurable: true,
-  value: { referrer: 'https://vk.com/' },
+  value: mockDocument,
 })
 
 const promotionalLandingContext = getLeadContext()
@@ -192,11 +193,33 @@ assert.equal(bookingContext.scenario, 'karaoke-kit')
 const storageKey = storage.key(0)
 assert.ok(storageKey)
 storage.setItem(storageKey, '{broken json')
+mockDocument.referrer = ''
 mockWindow.location.href = 'https://vozmimenya.ru/arenda-kamery-dlya-puteshestviya-vloga-moskva'
 const recoveredContext = getLeadContext()
 assert.equal(recoveredContext.utmSource, undefined)
 assert.equal(recoveredContext.scenario, 'travel-camera')
 assert.equal(storage.length, 0)
+
+for (const searchReferrer of ['https://yandex.ru/', 'https://www.google.com/']) {
+  storage.clear()
+  mockWindow.location.href = 'https://vozmimenya.ru/arenda-audiooborudovaniya-moskva'
+  mockDocument.referrer = searchReferrer
+  const searchLanding = getLeadContext()
+  assert.equal(searchLanding.referrer, searchReferrer)
+  assert.equal(searchLanding.utmSource, undefined)
+
+  mockWindow.location.href = 'https://vozmimenya.ru/equipment/jbl-partybox-710'
+  mockDocument.referrer = 'https://vozmimenya.ru/arenda-audiooborudovaniya-moskva'
+  assert.equal(getLeadContext().referrer, searchReferrer)
+
+  const bookingHref = buildAttributedBookingHref('jbl-partybox-710', 'party-speaker', getLeadContext())
+  mockWindow.location.href = new URL(bookingHref, 'https://vozmimenya.ru').href
+  mockDocument.referrer = 'https://vozmimenya.ru/equipment/jbl-partybox-710'
+  const searchBooking = getLeadContext()
+  assert.equal(searchBooking.referrer, searchReferrer)
+  assert.equal(searchBooking.utmSource, 'site')
+  assert.equal(searchBooking.utmCampaign, 'party-speaker')
+}
 
 Object.defineProperty(globalThis, 'window', { configurable: true, value: originalWindow })
 Object.defineProperty(globalThis, 'document', { configurable: true, value: originalDocument })

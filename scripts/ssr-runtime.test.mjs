@@ -286,6 +286,15 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.doesNotMatch(homeHtml, /Цены на аренду техники/)
 
   const textContent = (html) => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const puzziPath = '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva'
+  assert.ok(homeHtml.includes(`href="${puzziPath}"`))
+  assert.match(textContent(homeHtml), /Аренда моющего пылесоса Karcher Puzzi/)
+  const cleaningCatalog = await fetch(`${origin}/arenda-pylesosov-moskva`)
+  assert.equal(cleaningCatalog.status, 200)
+  const cleaningHtml = await cleaningCatalog.text()
+  assert.ok(cleaningHtml.includes(`href="${puzziPath}"`))
+  assert.match(textContent(cleaningHtml), /Выбрать моющий пылесос Karcher Puzzi/)
+
   const construction = await fetch(`${origin}/arenda-stroitelnogo-pylesosa-posle-remonta-moskva`)
   const constructionHtml = await construction.text()
   assert.equal(construction.status, 200)
@@ -312,6 +321,7 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   const audioPage = await fetch(`${origin}/arenda-audiooborudovaniya-moskva`)
   assert.equal(audioPage.status, 200)
   const audioHtml = await audioPage.text()
+  assert.match(htmlHead(audioHtml), /name="description" content="Аренда колонок JBL PartyBox 320 и 710 на сутки и выходные\./)
   const audioKits = audioHtml.match(/<section[^>]*id="jbl-s-mikrofonami"[^>]*>[\s\S]*?<\/section>/)?.[0]
   assert.ok(audioKits, 'audio category renders the two JBL kits before JavaScript')
   assert.match(textContent(audioKits), /3 600 ₽ за комплект на 1 сутки \(пн–чт\)/)

@@ -357,6 +357,17 @@ export default function HomePage() {
         </div>
       </section>
 
+      <div className="container mx-auto px-4 py-2">
+        <Link
+          to="/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-[#1D4ED8] hover:bg-blue-100"
+        >
+          <SprayCan className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Аренда моющего пылесоса Karcher Puzzi
+          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </Link>
+      </div>
+
       {/* ── Trust Ribbon ── */}
       <section className="py-3">
         <div className="container mx-auto px-4">

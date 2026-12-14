@@ -1498,6 +1498,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
   const articles = articleLinks(remoteData, 1000)
   const routeSections = {
     '/': [
+      linkList([{ href: '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva', label: 'Аренда моющего пылесоса Karcher Puzzi' }]),
       `<h2>Популярное оборудование</h2>${linkList(allProducts)}`,
       `<h2>Категории</h2>${linkList([
         { href: '/arenda-pylesosov-moskva', label: 'Пылесосы, Puzzi, WD5 и пароочистители' },
@@ -1507,6 +1508,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
       articles.length ? `<h2>Гайды по выбору</h2>${linkList(articles.slice(0, 10))}` : '',
     ],
     '/arenda-pylesosov-moskva': [
+      linkList([{ href: '/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva', label: 'Выбрать моющий пылесос Karcher Puzzi' }]),
       catalogSelectionSection(route, remoteData),
       staticProductCatalog(cleaningProducts, 'Пылесосы и клининговая техника в аренду'),
       `<p>Для строительной пыли подходит WD5, для диванов и ковров — Karcher Puzzi, для плитки и кухни — пароочиститель SC4.</p>`,

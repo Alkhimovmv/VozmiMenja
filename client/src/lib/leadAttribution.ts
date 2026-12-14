@@ -19,7 +19,7 @@ const SCENARIO_BY_PATHNAME: Record<string, LeadScenario> = {
 
 type FirstTouchAttribution = Pick<
   LeadAttribution,
-  'utmSource' | 'utmMedium' | 'utmCampaign' | 'utmContent' | 'scenario'
+  'referrer' | 'utmSource' | 'utmMedium' | 'utmCampaign' | 'utmContent' | 'scenario'
 >
 
 const getOptionalParam = (params: URLSearchParams, name: string) => params.get(name) || undefined
@@ -55,6 +55,19 @@ const hasUtmAttribution = (attribution: FirstTouchAttribution) => Boolean(
   || attribution.utmContent,
 )
 
+function getExternalReferrer({ referrer, sourcePage }: LeadAttribution) {
+  if (!referrer) return undefined
+
+  try {
+    const referrerUrl = new URL(referrer)
+    const normalizeHost = (hostname: string) => hostname.replace(/^www\./, '')
+    if (normalizeHost(referrerUrl.hostname) === normalizeHost(new URL(sourcePage).hostname)) return undefined
+    return referrerUrl.protocol === 'https:' || referrerUrl.protocol === 'http:' ? referrer : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const readFirstTouchAttribution = (storage: Storage): FirstTouchAttribution | undefined => {
   const stored = storage.getItem(FIRST_TOUCH_STORAGE_KEY)
   if (!stored) return undefined
@@ -67,6 +80,7 @@ const readFirstTouchAttribution = (storage: Storage): FirstTouchAttribution | un
     }
 
     return {
+      referrer: typeof parsed.referrer === 'string' ? parsed.referrer : undefined,
       utmSource: typeof parsed.utmSource === 'string' ? parsed.utmSource : undefined,
       utmMedium: typeof parsed.utmMedium === 'string' ? parsed.utmMedium : undefined,
       utmCampaign: typeof parsed.utmCampaign === 'string' ? parsed.utmCampaign : undefined,
@@ -97,10 +111,12 @@ export function getLeadContext(fallbackHref = 'https://vozmimenya.ru/'): LeadAtt
           scenario: current.scenario,
         }
       : current
-    const firstTouch = stored || normalizedCurrent
+    const firstTouch = stored && hasUtmAttribution(stored) ? stored : normalizedCurrent
+    const referrer = stored?.referrer || getExternalReferrer(current)
 
-    if (!stored && hasUtmAttribution(firstTouch)) {
+    if (referrer !== stored?.referrer || (firstTouch !== stored && hasUtmAttribution(firstTouch))) {
       window.sessionStorage.setItem(FIRST_TOUCH_STORAGE_KEY, JSON.stringify({
+        referrer,
         utmSource: firstTouch.utmSource,
         utmMedium: firstTouch.utmMedium,
         utmCampaign: firstTouch.utmCampaign,
@@ -111,6 +127,7 @@ export function getLeadContext(fallbackHref = 'https://vozmimenya.ru/'): LeadAtt
 
     return {
       ...current,
+      referrer: referrer || current.referrer,
       utmSource: firstTouch.utmSource,
       utmMedium: firstTouch.utmMedium,
       utmCampaign: firstTouch.utmCampaign,
