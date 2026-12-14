@@ -125,7 +125,7 @@ export function getLeadContext(fallbackHref = 'https://vozmimenya.ru/'): LeadAtt
 
 export function buildAttributedBookingHref(
   equipment: string | readonly string[],
-  scenario: LeadScenario,
+  defaultCampaign: string,
   attribution: LeadAttribution,
 ) {
   const params = new URLSearchParams()
@@ -133,7 +133,7 @@ export function buildAttributedBookingHref(
   params.set('equipment', equipmentValue)
   params.set('utm_source', attribution.utmSource || 'site')
   params.set('utm_medium', attribution.utmMedium || 'landing')
-  params.set('utm_campaign', attribution.utmCampaign || scenario)
+  params.set('utm_campaign', attribution.utmCampaign || defaultCampaign)
   if (attribution.utmContent) params.set('utm_content', attribution.utmContent)
 
   return `/booking?${params.toString()}`
@@ -141,11 +141,11 @@ export function buildAttributedBookingHref(
 
 export function buildAttributedBookingLinks<T extends { equipment: string | readonly string[] }>(
   items: readonly T[],
-  scenario: LeadScenario,
+  defaultCampaign: string,
   attribution: LeadAttribution,
 ) {
   return items.map((item) => ({
     ...item,
-    href: buildAttributedBookingHref(item.equipment, scenario, attribution),
+    href: buildAttributedBookingHref(item.equipment, defaultCampaign, attribution),
   }))
 }
