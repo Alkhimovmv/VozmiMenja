@@ -45,6 +45,7 @@ export default function HeroPriceCta({ slugs, addonSlugs = [], bookingHref, sour
       </span>
       <Link
         to={bookingHref}
+        reloadDocument={bookingHref.startsWith('#')}
         onClick={() => trackEvent('booking_click', { source })}
         className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-900 hover:bg-slate-100"
       >

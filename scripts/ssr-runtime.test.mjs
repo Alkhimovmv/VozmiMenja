@@ -306,6 +306,8 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(htmlHead(kitHtml), /Аренда колонки JBL с микрофонами в Москве/)
   assert.match(textContent(kitHtml), /3 600 ₽ за комплект на 1 сутки \(пн–чт\)/)
   assert.match(textContent(kitHtml), /4 400 ₽ за комплект на 1 сутки \(пт–вс\)/)
+  const karaokeOptions = kitHtml.match(/<section[^>]*id="karaoke-options"[^>]*>[\s\S]*?<\/section>/)?.[0]
+  assert.ok(karaokeOptions, 'both JBL choices render in the opening section')
 
   const audioPage = await fetch(`${origin}/arenda-audiooborudovaniya-moskva`)
   assert.equal(audioPage.status, 200)
@@ -314,8 +316,15 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.ok(audioKits, 'audio category renders the two JBL kits before JavaScript')
   assert.match(textContent(audioKits), /3 600 ₽ за комплект на 1 сутки \(пн–чт\)/)
   assert.match(textContent(audioKits), /4 400 ₽ за комплект на 1 сутки \(пт–вс\)/)
+  const partySpeaker = await fetch(`${origin}/arenda-kolonki-dlya-vecherinki-moskva`)
+  assert.equal(partySpeaker.status, 200)
+  const partySpeakerHtml = await partySpeaker.text()
+  assert.match(partySpeakerHtml, /href="(?:\/arenda-kolonki-dlya-vecherinki-moskva)?#party-speaker-options"/)
   for (const slug of ['jbl-partybox-320', 'jbl-partybox-710']) {
-    assert.match(audioKits, new RegExp(`href="/booking\\?equipment=${slug}%2Cjbl-partybox-wireless-microphones&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=karaoke-kit"`))
+    const kitHref = new RegExp(`href="/booking\\?equipment=${slug}%2Cjbl-partybox-wireless-microphones&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=karaoke-kit"`)
+    assert.match(audioKits, kitHref)
+    assert.match(karaokeOptions, kitHref)
+    assert.match(partySpeakerHtml, new RegExp(`href="/booking\\?equipment=${slug}&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=party-speaker"`))
   }
   assert.match(audioKits, /href="\/arenda-karaoke-komplekta-moskva"/)
 
@@ -365,8 +374,18 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(productHtml, /data-equipment-selection-links[\s\S]*?href="\/equipment\/karcher-puzzi-10-1"/)
 
   assert.match(htmlHead(productHtml), /<title[^>]*>Аренда моющего пылесоса Karcher Puzzi 8\/1 в Москве/)
+  const puzziTen = await fetch(`${origin}/equipment/karcher-puzzi-10-1`)
+  assert.match(htmlHead(await puzziTen.text()), /<title[^>]*>Аренда моющего пылесоса Karcher Puzzi 10\/1 в Москве/)
+  const insta360 = await fetch(`${origin}/equipment/insta360-x5`)
+  assert.match(htmlHead(await insta360.text()), /<title[^>]*>Аренда 360°-камеры Insta360 X5 в Москве/)
+  const cameras = await fetch(`${origin}/arenda-gopro-moskva`)
+  assert.match(await cameras.text(), /href="\/booking\?equipment=insta360-x5&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=travel-camera"/)
+
   const washingPage = await fetch(`${origin}/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva`)
   const washingHtml = await washingPage.text()
+  for (const slug of ['karcher-puzzi-8-1', 'karcher-puzzi-10-1']) {
+    assert.match(washingHtml, new RegExp(`href="/booking\\?equipment=${slug}%2Csushilka-vacmaster&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=puzzi-cleaning"`))
+  }
   assert.ok(washingHtml.includes('href="/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat"'),
     'the sofa cleaning page should link to the canonical Puzzi comparison')
   assert.ok(washingHtml.includes('href="/blog/kak-pochistit-divan-i-kover-moyushchim-pylesosom"'))

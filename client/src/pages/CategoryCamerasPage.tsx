@@ -10,6 +10,9 @@ import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/conta
 import faqContent from '../content/faq.json'
 import HeroPriceCta from '../components/HeroPriceCta'
 import { buildCategoryItemList } from '../lib/categoryStructuredData'
+import { buildAttributedBookingHref, getLeadContext } from '../lib/leadAttribution'
+
+const pageUrl = 'https://vozmimenya.ru/arenda-gopro-moskva'
 
 export default function CategoryCamerasPage() {
   const [page] = useState(1)
@@ -31,7 +34,7 @@ export default function CategoryCamerasPage() {
     '@type': 'CollectionPage',
     name: 'Аренда экшн-камер GoPro, Insta360 и DJI в Москве',
     description: 'GoPro 13, Insta360 X5 и DJI Osmo Pocket 3 в аренду для спорта, путешествий и влога. Постамат 24/7 и доставка по Москве.',
-    url: 'https://vozmimenya.ru/arenda-gopro-moskva',
+    url: pageUrl,
     mainEntity: buildCategoryItemList(data?.data),
   }
 
@@ -42,9 +45,9 @@ export default function CategoryCamerasPage() {
   }
 
   const advantages = [
-    { icon: Camera, title: 'Последние модели', description: 'GoPro Hero 13, DJI Osmo Pocket 3, Insta 360 X5 и другие новинки' },
+    { icon: Camera, title: 'Последние модели', description: 'GoPro Hero 13, DJI Osmo Pocket 3, Insta360 X5 и другие новинки' },
     { icon: Video, title: '4K/5.3K видео', description: 'Профессиональное качество съемки' },
-    { icon: Zap, title: 'Полный комплект', description: 'Крепления, аккумуляторы, карты памяти' },
+    { icon: Zap, title: 'Подбор аксессуаров', description: 'Уточним, какие крепления, аккумуляторы и карты памяти нужны для съёмки' },
     { icon: Clock, title: 'Гибкие сроки', description: 'От 1 дня до нескольких месяцев' },
   ]
 
@@ -79,7 +82,7 @@ export default function CategoryCamerasPage() {
         title="Аренда экшн-камер GoPro, Insta360 и DJI в Москве | ВозьмиМеня"
         description="GoPro 13, Insta360 X5 и DJI Osmo Pocket 3 в аренду в Москве. Комплект для съёмки, постамат 24/7, доставка и бронь онлайн."
         keywords="аренда экшн камеры москва, аренда gopro москва, insta360 в аренду, dji osmo pocket 3 аренда"
-        url="https://vozmimenya.ru/arenda-gopro-moskva"
+        url={pageUrl}
         structuredData={[categoryStructuredData, faqStructuredData]}
       />
 
@@ -99,7 +102,14 @@ export default function CategoryCamerasPage() {
             для влога. Самовывоз через постамат 24/7 или доставка по Москве.
           </p>
           <HeroPriceCta slugs={['gopro-13', 'insta360-x5', 'dji-osmo-pocket-3-creator-combo']} bookingHref="/booking" source="category_cameras_hero" />
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
+            <Link
+              to={buildAttributedBookingHref('insta360-x5', 'travel-camera', getLeadContext(pageUrl))}
+              onClick={() => trackEvent('booking_cta_click', { source: 'category_cameras_hero', equipment: 'insta360-x5' })}
+              className="btn border border-white/20 bg-white/10 text-white hover:bg-white/20"
+            >
+              Выбрать даты для Insta360 X5
+            </Link>
             <a href={getTelegramUrl()} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('telegram_click', { source: 'category_cameras_hero' })} className="btn bg-white text-primary hover:bg-blue-50 shadow-sm">
               Написать в Telegram
             </a>

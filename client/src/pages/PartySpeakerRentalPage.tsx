@@ -4,6 +4,7 @@ import seoMeta from '../content/seoMeta.json'
 import { ArrowRight, CheckCircle2, Clock, Home, MapPinned, MessageCircle, Music, Speaker, Truck, Users, Volume2 } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
 import { getTelegramUrl } from '../lib/contactLinks'
+import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
 import faqContent from '../content/faq.json'
 import HeroPriceCta from '../components/HeroPriceCta'
@@ -74,12 +75,14 @@ const scenarioCards = [
 const comparisonRows = [
   {
     model: 'JBL PartyBox 320',
+    equipment: 'jbl-partybox-320',
     suited: 'Квартира, небольшая дача, день рождения, фоновая музыка',
     when: 'Когда важны мобильность, понятный запас громкости и простой домашний сценарий',
     href: partyBox320Href,
   },
   {
     model: 'JBL PartyBox 710',
+    equipment: 'jbl-partybox-710',
     suited: 'Большая дача, зал, танцы, громкая музыка и более плотный бас',
     when: 'Когда помещение больше, гостей много или музыка должна звучать уверенно весь вечер',
     href: partyBox710Href,
@@ -110,6 +113,7 @@ function handleTelegramClick(source: string) {
 export default function PartySpeakerRentalPage() {
   const pageTitle = seoMeta['/arenda-kolonki-dlya-vecherinki-moskva'].title
   const pageDescription = seoMeta['/arenda-kolonki-dlya-vecherinki-moskva'].description
+  const bookingOptions = buildAttributedBookingLinks(comparisonRows, 'party-speaker', getLeadContext(pageUrl))
 
   return (
     <div className="min-h-screen bg-[#F6F7F4] text-slate-950">
@@ -160,7 +164,7 @@ export default function PartySpeakerRentalPage() {
               <p className="mb-8 max-w-2xl text-lg leading-8 text-slate-200">
                 Возьмите JBL PartyBox под день рождения, дачу или зал. Поможем понять, хватит ли PartyBox 320 или нужен запас PartyBox 710, и сразу уточним подключение, срок и доставку.
               </p>
-              <HeroPriceCta slugs={['jbl-partybox-320', 'jbl-partybox-710']} bookingHref="/booking?equipment=jbl-partybox-320" source="landing_party_speaker_hero" />
+              <HeroPriceCta slugs={comparisonRows.map(({ equipment }) => equipment)} bookingHref="#party-speaker-options" source="landing_party_speaker_hero" />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <a
                   href={getTelegramUrl()}
@@ -201,10 +205,19 @@ export default function PartySpeakerRentalPage() {
                     </div>
                   ))}
                 </div>
-                <Link to={partyBox320Href} className="btn mt-5 w-full bg-slate-950 text-white hover:bg-slate-800">
-                  Открыть JBL PartyBox 320
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
+                <div id="party-speaker-options" className="mt-5 grid scroll-mt-24 gap-2">
+                  {bookingOptions.map((option) => (
+                    <Link
+                      key={option.equipment}
+                      to={option.href}
+                      onClick={() => trackEvent('booking_cta_click', { source: 'landing_party_speaker_hero', equipment: option.equipment })}
+                      className="btn min-h-11 w-full bg-slate-950 text-white hover:bg-slate-800"
+                    >
+                      Выбрать даты для {option.model}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

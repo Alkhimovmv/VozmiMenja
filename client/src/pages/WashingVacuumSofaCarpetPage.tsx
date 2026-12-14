@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async'
 import { ArrowRight, CheckCircle2, Clock, HelpCircle, MessageCircle, Sofa, Sparkles, SprayCan, Truck } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
 import { getTelegramUrl } from '../lib/contactLinks'
-import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
+import { buildAttributedBookingHref, buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
 import faqContent from '../content/faq.json'
 import seoMeta from '../content/seoMeta.json'
@@ -14,10 +14,11 @@ const pageUrl = 'https://vozmimenya.ru/arenda-moyushchego-pylesosa-dlya-divana-k
 const puzzi8Href = '/equipment/karcher-puzzi-8-1'
 const puzzi10Href = '/equipment/karcher-puzzi-10-1'
 const sc4Href = '/equipment/karcher-sc4'
+const dryerSlug = 'sushilka-vacmaster'
 type PuzziBookingEquipment = 'karcher-puzzi-8-1' | 'karcher-puzzi-10-1'
-const puzziBookingItems: { equipment: PuzziBookingEquipment }[] = [
-  { equipment: 'karcher-puzzi-8-1' },
-  { equipment: 'karcher-puzzi-10-1' },
+const puzziBookingItems: { equipment: PuzziBookingEquipment; label: string }[] = [
+  { equipment: 'karcher-puzzi-8-1', label: 'Puzzi 8/1' },
+  { equipment: 'karcher-puzzi-10-1', label: 'Puzzi 10/1' },
 ]
 const leadMessage = 'Нужен моющий пылесос для чистки. Что чистим: диван/ковер/матрас/авто. Размер/количество: __. Пятна: __. Даты аренды: __. Район Москвы: __.'
 
@@ -116,7 +117,8 @@ function handleTelegramClick(source: string) {
 export default function WashingVacuumSofaCarpetPage() {
   const pageTitle = seoMeta['/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva'].title
   const pageDescription = seoMeta['/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva'].description
-  const puzziBookingLinks = buildAttributedBookingLinks(puzziBookingItems, 'puzzi-cleaning', getLeadContext(pageUrl))
+  const leadContext = getLeadContext(pageUrl)
+  const puzziBookingLinks = buildAttributedBookingLinks(puzziBookingItems, 'puzzi-cleaning', leadContext)
   const getPuzziBookingHref = (equipment: PuzziBookingEquipment) => (
     puzziBookingLinks.find((item) => item.equipment === equipment)?.href || '/booking'
   )
@@ -316,6 +318,34 @@ export default function WashingVacuumSofaCarpetPage() {
         cardClassName="border-[#E6DDCA] bg-[#F7F3EA]"
         accentClassName="text-[#2F7D57]"
       />
+
+      <section className="container mx-auto px-4 pb-14">
+        <div className="rounded-3xl border border-[#E6DDCA] bg-white p-6 md:p-8">
+          <h2 className="text-2xl font-extrabold">Моющий пылесос и сушилка на одни даты</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+            Добавьте Vacmaster, если после чистки нужно просушить диван, матрас или ковёр.
+            В форме уже будут выбраны пылесос и сушилка. Комплектацию и выдачу подтвердим после заявки.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {puzziBookingItems.map(({ equipment, label }) => {
+              const kit = [equipment, dryerSlug]
+              return (
+                <Link
+                  key={equipment}
+                  to={buildAttributedBookingHref(kit, 'puzzi-cleaning', leadContext)}
+                  onClick={() => trackEvent('booking_cta_click', { source: 'washing_vacuum_dryer_kit', equipment: kit })}
+                  className="btn min-h-11 bg-slate-950 text-white hover:bg-slate-800"
+                >
+                  {label} с сушилкой
+                </Link>
+              )
+            })}
+            <Link to={`/equipment/${dryerSlug}`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-[#1D4ED8] hover:underline">
+              Как работает Vacmaster
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <section className="bg-white py-14">
         <div className="container mx-auto grid gap-8 px-4 lg:grid-cols-[.9fr_1.1fr] lg:items-start">

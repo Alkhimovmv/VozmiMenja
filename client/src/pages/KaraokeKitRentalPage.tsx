@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import seoMeta from '../content/seoMeta.json'
-import { ArrowRight, Clock3, MapPin, Mic2, Music2, Speaker } from 'lucide-react'
+import { ArrowRight, Music2, Phone } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
 import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
-import HeroPriceCta from '../components/HeroPriceCta'
+import { CONTACT_PHONE, CONTACT_PHONE_LABEL } from '../lib/contactLinks'
 import { useEquipment } from '../hooks/useEquipment'
 import { formatKitPrice, getKitPrices, jblKaraokeKits } from '../lib/jblKaraokeKits'
 
@@ -57,7 +57,6 @@ export default function KaraokeKitRentalPage() {
   const equipment = data?.data || []
   const microphones = equipment.find((item) => item.slug === 'mikrofony-jbl')
   const attributedKits = buildAttributedBookingLinks(jblKaraokeKits, 'karaoke-kit', getLeadContext(pageUrl))
-  const primaryBookingHref = attributedKits[0].href
   const kitOptions = attributedKits.map((kit) => ({
     ...kit,
     prices: getKitPrices(equipment.find((item) => item.slug === kit.equipment[0]), microphones),
@@ -100,73 +99,54 @@ export default function KaraokeKitRentalPage() {
               <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-200">
                 В комплект для караоке входят JBL PartyBox 320 или 710 и два беспроводных микрофона JBL. Выберите колонку и забронируйте всё одной заявкой.
               </p>
-              <HeroPriceCta slugs={['jbl-partybox-320', 'jbl-partybox-710']} addonSlugs={['mikrofony-jbl']} bookingHref="/booking?equipment=jbl-partybox-320,jbl-partybox-wireless-microphones" source="landing_karaoke_hero" />
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  to={primaryBookingHref}
-                  onClick={() => trackEvent('karaoke_kit_booking_click', { kit: 'partybox_320' })}
-                  className="btn bg-[#FBBF24] text-slate-950 hover:bg-[#FCD34D]"
+              <p className="mt-4 text-sm text-slate-300">
+                Самовывоз 24/7 через постамат у м. Динамо или Волжская по подтверждённой брони. Доставка по Москве.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4">
+                <a
+                  href={`tel:${CONTACT_PHONE}`}
+                  onClick={() => trackEvent('phone_click', { source: 'landing_karaoke_hero' })}
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:underline"
                 >
-                  Выбрать комплект с JBL 320 <ArrowRight className="h-5 w-5" />
-                </Link>
-                <Link to="/arenda-kolonki-dlya-vecherinki-moskva" className="btn border border-white/15 bg-white/10 text-white hover:bg-white/20">
+                  <Phone className="h-4 w-4" aria-hidden="true" /> {CONTACT_PHONE_LABEL}
+                </a>
+                <Link to="/arenda-kolonki-dlya-vecherinki-moskva" className="inline-flex min-h-11 items-center text-sm font-bold text-white hover:underline">
                   Сравнить колонки
                 </Link>
               </div>
             </div>
-            <div className="rounded-[2rem] border border-white/10 bg-white/[.08] p-5 backdrop-blur">
-              <div className="grid gap-3 rounded-3xl bg-[#F6F7F4] p-5 text-slate-950">
-                {[
-                  { icon: Speaker, text: 'JBL PartyBox 320 или 710' },
-                  { icon: Mic2, text: 'Два беспроводных микрофона JBL' },
-                  { icon: Clock3, text: 'Одна заявка и единый срок аренды' },
-                  { icon: MapPin, text: 'Самовывоз или доставка по Москве' },
-                ].map(({ icon: Icon, text }) => (
-                  <div key={text} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 font-bold">
-                    <Icon className="h-5 w-5 text-[#1D4ED8]" /> {text}
+            <section id="karaoke-options" className="grid scroll-mt-24 gap-3" aria-label="Выбрать караоке-комплект">
+              {kitOptions.map((kit) => (
+                <article key={kit.name} className="rounded-3xl border border-slate-200 bg-white p-5 text-slate-950">
+                  <h2 className="text-xl font-black">{kit.speaker} и два микрофона</h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{kit.description}</p>
+                  {kit.prices && (
+                    <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                      <p>
+                        <strong className="text-slate-950">{formatKitPrice.format(kit.prices.oneDay)}</strong> за комплект на 1 сутки{kit.prices.hasWeekendRate ? ' (пн–чт)' : ''}
+                      </p>
+                      {kit.prices.hasWeekendRate && (
+                        <p><strong className="text-slate-950">{formatKitPrice.format(kit.prices.weekend)}</strong> за комплект на 1 сутки (пт–вс)</p>
+                      )}
+                    </div>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Link
+                      to={kit.href}
+                      aria-label={`Выбрать даты для ${kit.speaker} с микрофонами`}
+                      onClick={() => trackEvent('karaoke_kit_booking_click', { kit: kit.speaker, source: 'landing_karaoke_hero' })}
+                      className="btn min-h-11 bg-slate-950 text-white hover:bg-slate-800"
+                    >
+                      Выбрать даты <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link to={kit.equipmentHref} className="inline-flex min-h-11 items-center text-sm font-bold text-[#1D4ED8] hover:underline">
+                      Карточка колонки
+                    </Link>
                   </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-14 md:py-18">
-        <div className="container mx-auto px-4">
-          <div className="mb-8 max-w-2xl">
-            <h2 className="text-3xl font-black">Выберите мощность колонки</h2>
-            <p className="mt-3 text-slate-600">Микрофоны одинаковые в обоих вариантах. Отличается колонка и её запас громкости.</p>
-          </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            {kitOptions.map((kit) => (
-              <article key={kit.name} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <p className="text-xs font-black uppercase tracking-[.18em] text-[#1D4ED8]">{kit.name}</p>
-                <h3 className="mt-2 text-2xl font-black">{kit.speaker} + Микрофоны JBL</h3>
-                <p className="mt-3 leading-7 text-slate-600">{kit.description}</p>
-                {kit.prices && (
-                  <div className="mt-5 space-y-1 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-                    <p>
-                      <strong className="text-base text-slate-950">{formatKitPrice.format(kit.prices.oneDay)}</strong> за комплект на 1 сутки{kit.prices.hasWeekendRate ? ' (пн–чт)' : ''}
-                    </p>
-                    {kit.prices.hasWeekendRate && (
-                      <p><strong className="text-slate-950">{formatKitPrice.format(kit.prices.weekend)}</strong> за комплект на 1 сутки (пт–вс)</p>
-                    )}
-                  </div>
-                )}
-                <p className="mt-3 text-xs text-slate-600">Итог за выбранные даты рассчитает форма бронирования.</p>
-                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                  <Link
-                    to={kit.href}
-                    onClick={() => trackEvent('karaoke_kit_booking_click', { kit: kit.speaker })}
-                    className="btn bg-slate-950 text-white hover:bg-slate-800"
-                  >
-                    Забронировать комплект <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link to={kit.equipmentHref} className="btn border border-slate-200 bg-white text-slate-800 hover:bg-slate-50">Карточка колонки</Link>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))}
+              <p className="text-sm text-slate-300">Итоговую стоимость на ваши даты покажет форма бронирования.</p>
+            </section>
           </div>
         </div>
       </section>
@@ -215,9 +195,9 @@ export default function KaraokeKitRentalPage() {
             <h2 className="text-3xl font-black text-white">Готовы выбрать караоке-комплект?</h2>
             <p className="mt-2 text-slate-300">Обе позиции попадут в одну заявку. Менеджер проверит наличие на ваши даты.</p>
           </div>
-          <Link to={primaryBookingHref} className="btn bg-[#FBBF24] text-slate-950 hover:bg-[#FCD34D]">
-            Оформить бронь <ArrowRight className="h-5 w-5" />
-          </Link>
+          <a href="#karaoke-options" className="btn bg-[#FBBF24] text-slate-950 hover:bg-[#FCD34D]">
+            Выбрать комплект <ArrowRight className="h-5 w-5" />
+          </a>
         </div>
       </section>
     </div>
