@@ -9,6 +9,7 @@ const equipmentPerformancePeriods: EquipmentPerformancePeriod[] = [30, 90, 365];
 
 export type BookingFunnelReport = {
   days: number;
+  journeys?: Array<{ source: string; opened: number; datesSelected: number; submitted: number }>;
   stages: {
     equipmentView: number;
     bookingView: number;

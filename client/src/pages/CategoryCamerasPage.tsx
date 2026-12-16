@@ -110,6 +110,9 @@ export default function CategoryCamerasPage() {
             >
               Выбрать даты для Insta360 X5
             </Link>
+            <Link to="/equipment/insta360-x5" className="btn border border-white/20 bg-white/10 text-white hover:bg-white/20">
+              Тарифы и комплект Insta360 X5
+            </Link>
             <a href={getTelegramUrl()} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('telegram_click', { source: 'category_cameras_hero' })} className="btn bg-white text-primary hover:bg-blue-50 shadow-sm">
               Написать в Telegram
             </a>

@@ -51,6 +51,8 @@ test('public HTML uses SSR microcache with a static failure fallback', async () 
   assert.match(cacheBypass[1], /~\^\/booking\(\?:\/success\)\?:\s+1;/)
   assert.match(cacheBypass[1], /~\^\/:\.\+\s+1;/, 'a root query may change the rendered title and canonical')
 
+  assert.ok(cacheBypass[1].includes('~^/arenda-karaoke-komplekta-moskva:.+ 1;'))
+
   const publicLocation = [...config.matchAll(/location\s+\/\s*\{([\s\S]*?)\n\s*\}/g)]
     .find((match) => match[1].includes('proxy_pass'))
   assert.ok(publicLocation, 'public location must exist')

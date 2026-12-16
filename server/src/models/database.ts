@@ -185,6 +185,17 @@ class Database {
     `)
     await run(`CREATE INDEX IF NOT EXISTS idx_booking_funnel_created_at ON booking_funnel_events(created_at)`)
 
+    await run(`
+      CREATE TABLE IF NOT EXISTS booking_journey_events (
+        session_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (session_id, source, stage)
+      )
+    `)
+    await run('CREATE INDEX IF NOT EXISTS idx_booking_journey_created_at ON booking_journey_events(created_at)')
+
     // Таблица для оборудования (RentAdmin)
     await run(`
       CREATE TABLE IF NOT EXISTS rental_equipment (

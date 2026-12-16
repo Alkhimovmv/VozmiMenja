@@ -39,4 +39,29 @@ router.post('/booking-funnel', funnelRateLimiter, async (req: Request, res: Resp
   }
 })
 
+const bookingJourneyEventSchema = z.object({
+  sessionId: bookingFunnelEventSchema.shape.sessionId,
+  source: z.enum(['puzzi-mattress', 'puzzi-comparison', 'puzzi-car', 'party-speaker-karaoke', 'karaoke-kit']),
+  stage: z.enum(['opened', 'dates_selected', 'submitted']),
+}).strict()
+
+router.post('/booking-journey', funnelRateLimiter, async (req: Request, res: Response) => {
+  const parsed = bookingJourneyEventSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, message: 'Некорректное событие бронирования' })
+  }
+
+  const { sessionId, source, stage } = parsed.data
+  try {
+    await run(`
+      INSERT INTO booking_journey_events (session_id, source, stage) VALUES (?, ?, ?)
+      ON CONFLICT (session_id, source, stage) DO NOTHING
+    `, [sessionId, source, stage])
+    return res.status(204).send()
+  } catch (error) {
+    console.error('Error saving booking journey event:', error)
+    return res.status(500).json({ success: false, message: 'Не удалось сохранить событие' })
+  }
+})
+
 export default router

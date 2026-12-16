@@ -1,8 +1,10 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import seoMeta from '../content/seoMeta.json'
 import { ArrowRight, Music2, Phone } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
+import { karaokeSource, partyKaraokeSource, withBookingJourney } from '../lib/bookingJourney.js'
 import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL } from '../lib/contactLinks'
 import { useEquipment } from '../hooks/useEquipment'
@@ -53,6 +55,14 @@ const structuredData = [
 
 export default function KaraokeKitRentalPage() {
   const { title, description, h1 } = seoMeta[pagePath]
+  const [searchParams] = useSearchParams()
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash !== '#karaoke-options') return
+    const frame = requestAnimationFrame(() => document.getElementById('karaoke-options')?.scrollIntoView())
+    return () => cancelAnimationFrame(frame)
+  }, [hash])
+  const bookingSource = searchParams.get('booking_from') === partyKaraokeSource ? partyKaraokeSource : karaokeSource
   const { data } = useEquipment({ limit: 200 })
   const equipment = data?.data || []
   const microphones = equipment.find((item) => item.slug === 'mikrofony-jbl')
@@ -132,7 +142,7 @@ export default function KaraokeKitRentalPage() {
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <Link
-                      to={kit.href}
+                      to={withBookingJourney(kit.href, bookingSource)}
                       aria-label={`Выбрать даты для ${kit.speaker} с микрофонами`}
                       onClick={() => trackEvent('karaoke_kit_booking_click', { kit: kit.speaker, source: 'landing_karaoke_hero' })}
                       className="btn min-h-11 bg-slate-950 text-white hover:bg-slate-800"

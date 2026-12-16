@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { articleCategoryHubs, articleToolLinks, pickRelatedArticles, RELATED_ARTICLES_LIMIT } from '../src/lib/relatedArticles.js'
 import { micromark } from 'micromark'
+import { articleBookingSource, karaokePage, karaokeSource, partyKaraokeSource, withBookingJourney } from '../src/lib/bookingJourney.js'
 import { gfm, gfmHtml } from 'micromark-extension-gfm'
 
 const SITE_ORIGIN = 'https://vozmimenya.ru'
@@ -1255,10 +1256,13 @@ function articleLinks(remoteData, limit = 8) {
 
 // Полный текст статьи для ботов без JS: тот же GFM, что у ReactMarkdown + remark-gfm в BlogArticlePage.
 // Сырой HTML внутри markdown micromark экранирует (allowDangerousHtml выключен).
-function articleMarkdownToHtml(content) {
+function articleMarkdownToHtml(content, bookingSource) {
   if (!content) return ''
   return micromark(String(content), { extensions: [gfm()], htmlExtensions: [gfmHtml()] })
     .replace(/<img src="([^"]*)"/g, (_, src) => `<img src="${escapeHtml(absoluteUrl(src.replace(/&amp;/g, '&')))}" loading="lazy" decoding="async"`)
+    .replace(/href="(\/booking\?[^"]*)"/g, (match, href) => bookingSource
+      ? `href="${escapeHtml(withBookingJourney(href.replace(/&amp;/g, '&'), bookingSource))}"`
+      : match)
     .replace(/<h1>/g, '<h2>')
     .replace(/<\/h1>/g, '</h2>')
 }
@@ -1474,7 +1478,7 @@ function buildArticleBody(article, remoteData) {
     articleByline(article),
     articleCoverHtml(article),
     toolLink ? linkList([toolLink]) : '',
-    `<article data-static-article="true">${articleMarkdownToHtml(article.content)}</article>`,
+    `<article data-static-article="true">${articleMarkdownToHtml(article.content, articleBookingSource(article.slug))}</article>`,
     `<h2>Взять технику в аренду</h2>${linkList([
       ...(hub ? [hub] : []),
       ...articleCategoryHubs.filter((item) => item !== hub),
@@ -1547,6 +1551,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
     '/arenda-gopro-moskva': [
       catalogSelectionSection(route, remoteData),
       staticProductCatalog(cameraProducts, 'Экшн-камеры в аренду'),
+      '<p><a href="/equipment/insta360-x5">Тарифы и комплект Insta360 X5</a></p>',
       `<p>GoPro удобна для спорта и воды, Insta360 — для 360-ракурсов, DJI Osmo Pocket — для влогов и плавной съемки с рук.</p>`,
     ],
     '/arenda-audiooborudovaniya-moskva': [
@@ -1556,17 +1561,18 @@ function buildStaticRouteBody(route, meta, remoteData) {
     ],
     '/arenda-kolonki-dlya-vecherinki-moskva': [
       scenarioPriceBlock('/arenda-kolonki-dlya-vecherinki-moskva', remoteData, 'Колонки для вечеринки: цены'),
+      `<p><a href="${karaokePage}?booking_from=${partyKaraokeSource}#karaoke-options">JBL и 2 микрофона для караоке</a></p>`,
       `<p>Для вечеринки важны мощность, автономность, бас и удобное подключение телефона. Менеджер поможет выбрать колонку под помещение и количество гостей.</p>`,
     ],
     '/arenda-karaoke-komplekta-moskva': [
       scenarioPriceBlock('/arenda-karaoke-komplekta-moskva', remoteData, 'Колонки и микрофоны для караоке: цены'),
       karaokeKitPrices(remoteData),
       `<p>Караоке-комплект состоит из JBL PartyBox 320 или 710 и двух беспроводных микрофонов JBL. Обе позиции можно добавить в одну заявку, выбрать общие даты, самовывоз или доставку.</p>`,
-      `<p>${linkList([
-        { href: '/booking?equipment=jbl-partybox-320,jbl-partybox-wireless-microphones', label: 'Забронировать комплект с JBL PartyBox 320' },
-        { href: '/booking?equipment=jbl-partybox-710,jbl-partybox-wireless-microphones', label: 'Забронировать комплект с JBL PartyBox 710' },
+      `<div id="karaoke-options">${linkList([
+        { href: withBookingJourney('/booking?equipment=jbl-partybox-320,jbl-partybox-wireless-microphones', karaokeSource), label: 'Забронировать комплект с JBL PartyBox 320' },
+        { href: withBookingJourney('/booking?equipment=jbl-partybox-710,jbl-partybox-wireless-microphones', karaokeSource), label: 'Забронировать комплект с JBL PartyBox 710' },
         { href: '/arenda-kolonki-dlya-vecherinki-moskva', label: 'Сравнить колонки для вечеринки' },
-      ])}</p>`,
+      ])}</div>`,
     ],
     '/arenda-mikrofona-dlya-intervyu-moskva': [
       scenarioPriceBlock('/arenda-mikrofona-dlya-intervyu-moskva', remoteData, 'Микрофоны для интервью и съемки: цены'),

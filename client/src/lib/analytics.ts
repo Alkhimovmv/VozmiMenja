@@ -68,6 +68,29 @@ export function trackBookingFunnelStage(
   }
 }
 
+export function trackBookingJourney(source: string | undefined, stage: 'opened' | 'dates_selected' | 'submitted') {
+  if (!source || typeof window === 'undefined') return
+
+  try {
+    const key = `vozmimenya_booking_journey:${source}:${stage}`
+    if (window.sessionStorage.getItem(key)) return
+    const sessionId = getFunnelSessionId()
+    window.sessionStorage.setItem(key, '1')
+    void fetch(`${API_BASE_URL}/analytics/booking-journey`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, source, stage }),
+      keepalive: true,
+    }).then((response) => {
+      if (!response.ok) window.sessionStorage.removeItem(key)
+    }).catch(() => {
+      window.sessionStorage.removeItem(key)
+    })
+  } catch {
+    // Бронирование работает при отключенной аналитике.
+  }
+}
+
 export function trackEvent(eventName: string, params: AnalyticsParams = {}) {
   window.dataLayer?.push({ event: eventName, ...params })
   window.gtag?.('event', eventName, params)

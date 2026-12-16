@@ -4,7 +4,8 @@ import toast from 'react-hot-toast'
 import SEO from '../components/SEO'
 import { useCreateBooking, useEquipment, usePublicOffices } from '../hooks/useEquipment'
 import { calculateBillableRentalDays } from '../utils/pricing'
-import { trackBookingFunnelStage, trackEvent } from '../lib/analytics'
+import { trackBookingFunnelStage, trackBookingJourney, trackEvent } from '../lib/analytics'
+import { resolveBookingJourney } from '../lib/bookingJourney.js'
 import { getApiErrorMessage } from '../lib/apiError'
 import { getLeadContext } from '../lib/contactLinks'
 import {
@@ -85,6 +86,7 @@ export default function SelfServiceBookingPage() {
   const { nowIso } = useRenderEnvironment()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const bookingJourney = resolveBookingJourney(searchParams.get('booking_from'))
   const initialSelectionApplied = useRef(false)
   const renderNow = useMemo(() => new Date(nowIso), [nowIso])
   const todayDates = buildUrgentBookingDates('today', renderNow)
@@ -175,6 +177,10 @@ export default function SelfServiceBookingPage() {
   }, [])
 
   useEffect(() => {
+    trackBookingJourney(bookingJourney, 'opened')
+  }, [bookingJourney])
+
+  useEffect(() => {
     if (initialSelectionApplied.current || equipment.length === 0) return
     initialSelectionApplied.current = true
 
@@ -197,6 +203,15 @@ export default function SelfServiceBookingPage() {
     if (!formStartedTracked.current) {
       formStartedTracked.current = true
       trackBookingFunnelStage('form_started')
+    }
+
+    if (bookingJourney && (name === 'startDate' || name === 'endDate' || name === 'startTime' || name === 'endTime')) {
+      const dates = { ...formData, [name]: value }
+      if (dates.startDate >= today && calculateBillableRentalDays(
+        dates.startDate, dates.endDate, dates.startTime, dates.endTime,
+      ) > 0) {
+        trackBookingJourney(bookingJourney, 'dates_selected')
+      }
     }
 
     setFormData((prev) => ({
@@ -318,6 +333,8 @@ export default function SelfServiceBookingPage() {
         total_days: rentalDays,
       })
       trackBookingFunnelStage('booking_submitted', { equipmentId: selectedEquipment.id })
+      trackBookingJourney(bookingJourney, 'dates_selected')
+      trackBookingJourney(bookingJourney, 'submitted')
 
       toast.success('Заявка на бронь отправлена')
       const bookingIds = response.data.id ? [response.data.id] : []

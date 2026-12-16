@@ -324,6 +324,10 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(textContent(kitHtml), /4 400 ₽ за комплект на 1 сутки \(пт–вс\)/)
   const karaokeOptions = kitHtml.match(/<section[^>]*id="karaoke-options"[^>]*>[\s\S]*?<\/section>/)?.[0]
   assert.ok(karaokeOptions, 'both JBL choices render in the opening section')
+  assert.match(karaokeOptions, /booking_from=karaoke-kit/)
+  const linkedKaraoke = await fetch(`${origin}/arenda-karaoke-komplekta-moskva?booking_from=party-speaker-karaoke`)
+  assert.match(await linkedKaraoke.text(), /booking_from=party-speaker-karaoke/)
+  assert.equal(linkedKaraoke.headers.get('cache-control'), 'private, no-store')
 
   const audioPage = await fetch(`${origin}/arenda-audiooborudovaniya-moskva`)
   assert.equal(audioPage.status, 200)
@@ -336,11 +340,13 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   const partySpeaker = await fetch(`${origin}/arenda-kolonki-dlya-vecherinki-moskva`)
   assert.equal(partySpeaker.status, 200)
   const partySpeakerHtml = await partySpeaker.text()
+  assert.match(partySpeakerHtml, /href="\/arenda-karaoke-komplekta-moskva\?booking_from=party-speaker-karaoke#karaoke-options"/)
   assert.match(partySpeakerHtml, /href="(?:\/arenda-kolonki-dlya-vecherinki-moskva)?#party-speaker-options"/)
   for (const slug of ['jbl-partybox-320', 'jbl-partybox-710']) {
     const kitHref = new RegExp(`href="/booking\\?equipment=${slug}%2Cjbl-partybox-wireless-microphones&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=karaoke-kit"`)
     assert.match(audioKits, kitHref)
-    assert.match(karaokeOptions, kitHref)
+    const taggedKitHref = new RegExp(kitHref.source.replace(/"$/, '&amp;booking_from=karaoke-kit"'))
+    assert.match(karaokeOptions, taggedKitHref)
     assert.match(partySpeakerHtml, new RegExp(`href="/booking\\?equipment=${slug}&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=party-speaker"`))
   }
   assert.match(audioKits, /href="\/arenda-karaoke-komplekta-moskva"/)
@@ -422,8 +428,15 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   const utmHome = await fetch(`${origin}/?utm_source=yandex`)
   assert.ok(htmlHead(await utmHome.text()).includes(`>${homeTitle}</title>`))
 
+  const oldCameraFilter = await fetch(`${origin}/?category=${encodeURIComponent('Камеры')}&utm_source=yandex`, {
+    redirect: 'manual',
+  })
+  assert.equal(oldCameraFilter.status, 301)
+  assert.equal(oldCameraFilter.headers.get('location'), '/arenda-gopro-moskva?utm_source=yandex')
+  const cameraSearchFilter = await fetch(`${origin}/?category=${encodeURIComponent('Камеры')}&search=GoPro`, { redirect: 'manual' })
+  assert.equal(cameraSearchFilter.status, 200)
+
   for (const [category, canonical, title, description] of [
-    ['Камеры', '/arenda-gopro-moskva', 'Аренда камер в Москве', 'Каталог камер в аренду'],
     ['Пылесосы, уборка и клининг', '/arenda-pylesosov-moskva', 'Аренда пылесосов и клининговой техники', 'Каталог клининговой техники'],
     ['Аудиооборудование', '/arenda-audiooborudovaniya-moskva', 'Аренда аудиооборудования в Москве', 'Каталог аудиооборудования'],
   ]) {

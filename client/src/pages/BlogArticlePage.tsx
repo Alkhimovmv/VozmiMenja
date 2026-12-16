@@ -10,6 +10,7 @@ import { trackEvent } from '../lib/analytics'
 import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../lib/utils'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/contactLinks'
 import { extractArticleBookingLinks } from '../lib/blogBookingCta'
+import { articleBookingSource, withBookingJourney } from '../lib/bookingJourney.js'
 import { articleToolLinks, pickRelatedArticles } from '../lib/relatedArticles'
 import NotFoundPage from './NotFoundPage'
 
@@ -169,6 +170,7 @@ export default function BlogArticlePage() {
   }
   const faqItems = extractFaqFromMarkdown(article.content)
   const bookingLinks = extractArticleBookingLinks(article.content)
+  const bookingSource = articleBookingSource(article.slug)
   const toolLink = articleToolLinks[article.slug]
   const faqStructuredData = faqItems.length > 0
     ? {
@@ -260,7 +262,7 @@ export default function BlogArticlePage() {
                 {bookingLinks.map((bookingLink) => (
                   <Link
                     key={bookingLink.href}
-                    to={bookingLink.href}
+                    to={withBookingJourney(bookingLink.href, bookingSource)}
                     onClick={() => trackEvent('booking_cta_click', {
                       source: 'blog_article_preselected',
                       equipment: bookingLink.equipment,
@@ -324,7 +326,17 @@ export default function BlogArticlePage() {
             prose-li:text-gray-600
             prose-blockquote:border-l-4 prose-blockquote:border-[#2563EB] prose-blockquote:bg-blue-50 prose-blockquote:py-2 prose-blockquote:px-4 prose-blockquote:rounded-r-xl
             prose-code:text-[#2563EB] prose-code:bg-gray-100 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm">
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{article.content}</ReactMarkdown>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={bookingSource ? {
+                ...markdownComponents,
+                a: ({ href, children, title }) => (
+                  <a href={href ? withBookingJourney(href, bookingSource) : undefined} title={title}>{children}</a>
+                ),
+              } : markdownComponents}
+            >
+              {article.content}
+            </ReactMarkdown>
           </div>
 
           {/* Tags */}

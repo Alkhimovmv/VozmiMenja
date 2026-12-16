@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async'
 import seoMeta from '../content/seoMeta.json'
 import { ArrowRight, CheckCircle2, Clock, Home, MapPinned, MessageCircle, Music, Speaker, Truck, Users, Volume2 } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
+import { karaokePage, partyKaraokeSource } from '../lib/bookingJourney.js'
 import { getTelegramUrl } from '../lib/contactLinks'
 import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
@@ -12,7 +13,7 @@ import HeroPriceCta from '../components/HeroPriceCta'
 const pageUrl = 'https://vozmimenya.ru/arenda-kolonki-dlya-vecherinki-moskva'
 const partyBox320Href = '/equipment/jbl-partybox-320'
 const partyBox710Href = '/equipment/jbl-partybox-710'
-const karaokeKitHref = '/arenda-karaoke-komplekta-moskva'
+const karaokeKitHref = `${karaokePage}?booking_from=${partyKaraokeSource}#karaoke-options`
 const leadMessage = 'Нужна колонка для вечеринки. Где будет: квартира/дача/зал/улица. Гостей: __. Формат: фон/речь/танцы. Даты аренды: __. Район Москвы: __.'
 
 const faqItems = faqContent['/arenda-kolonki-dlya-vecherinki-moskva']
@@ -179,8 +180,12 @@ export default function PartySpeakerRentalPage() {
                 <Link to="/arenda-audiooborudovaniya-moskva" className="btn border border-white/15 bg-white/10 text-white hover:bg-white/20">
                   Все аудио в аренду
                 </Link>
-                <Link to={karaokeKitHref} className="btn border border-white/15 bg-white/10 text-white hover:bg-white/20">
-                  Караоке-комплект
+                <Link
+                  to={karaokeKitHref}
+                  onClick={() => trackEvent('karaoke_kit_open', { source: partyKaraokeSource })}
+                  className="btn border border-white/15 bg-white/10 text-white hover:bg-white/20"
+                >
+                  JBL и 2 микрофона для караоке
                 </Link>
               </div>
             </div>

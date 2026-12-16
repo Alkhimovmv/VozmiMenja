@@ -87,8 +87,19 @@ router.get('/booking-funnel', authMiddleware, async (req: Request, res: Response
       WHERE created_at >= datetime('now', ?)
     `, [`-${parsed.data.days} days`]) as Array<Record<string, number>>
 
+    const journeys = await all(`
+      SELECT source,
+        COUNT(CASE WHEN stage = 'opened' THEN 1 END) AS opened,
+        COUNT(CASE WHEN stage = 'dates_selected' THEN 1 END) AS datesSelected,
+        COUNT(CASE WHEN stage = 'submitted' THEN 1 END) AS submitted
+      FROM booking_journey_events
+      WHERE created_at >= datetime('now', ?)
+      GROUP BY source
+    `, [`-${parsed.data.days} days`])
+
     return res.json({
       days: parsed.data.days,
+      journeys,
       stages: {
         equipmentView: Number(row?.equipment_view) || 0,
         bookingView: Number(row?.booking_view) || 0,

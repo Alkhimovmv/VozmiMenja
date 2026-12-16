@@ -33,6 +33,7 @@ const article = {
   image_url: null, category: 'Общее', tags: 'аренда,техника', author: 'ВозьмиМеня',
   published: true, views: 10, created_at: '2026-11-01T00:00:00.000Z', updated_at: '2026-11-01T00:00:00.000Z',
 }
+const mattressSlug = 'kak-pochistit-matras-doma-moyushchim-pylesosom'
 const karaoke = {
   ...article,
   id: 2,
@@ -64,12 +65,14 @@ function createMockApi() {
       { id: 1, name: 'Волжская', address: 'Москва, Волжский бульвар, 51с15' },
       { id: 2, name: 'Динамо', address: 'Москва, улица Расковой, 1' },
     ] })
-    if (url.pathname === '/api/analytics/booking-funnel' && request.method === 'POST') {
+    if (['/api/analytics/booking-funnel', '/api/analytics/booking-journey'].includes(url.pathname) && request.method === 'POST') {
       response.writeHead(204)
       response.end()
       return
     }
+    if (url.pathname === '/api/bookings' && request.method === 'POST') return json(response, { success: true, data: { id: 'local-booking-journey' } })
     if (url.pathname === `/api/articles/slug/${article.slug}`) return json(response, article)
+    if (url.pathname === `/api/articles/slug/${mattressSlug}`) return json(response, { ...article, slug: mattressSlug })
     if (url.pathname === '/api/articles/slug/kak-ubrat-stroitelnuyu-pyl-posle-remonta') {
       return json(response, { ...article, slug: 'kak-ubrat-stroitelnuyu-pyl-posle-remonta' })
     }
@@ -88,12 +91,17 @@ const instrumentation = `<script>
   addEventListener('error', (event) => { if (event.error) record(event.error); });
   addEventListener('unhandledrejection', (event) => record(event.reason));
   const originalFetch = fetch.bind(window);
+  const journeyStages = [];
   window.fetch = async (...args) => {
     const url = new URL(args[0] instanceof Request ? args[0].url : args[0], location.href);
     const isLocalApi = url.origin === location.origin && url.pathname.startsWith('/api/');
     try {
       const response = await originalFetch(...args);
       if (isLocalApi && !response.ok) record('API ' + response.status + ' ' + url.pathname);
+      if (isLocalApi && url.pathname === '/api/analytics/booking-journey' && response.ok) {
+        const { source, stage } = JSON.parse(args[1].body);
+        journeyStages.push(source + ':' + stage);
+      }
       return response;
     } catch (error) {
       if (isLocalApi) record(error);
@@ -104,9 +112,26 @@ const instrumentation = `<script>
     setTimeout(() => document.querySelector('a[href="/blog"]')?.click(), 1000);
   }
   const articleSlug = location.pathname.split('/')[2];
-  if (['test-article', 'test-karaoke'].includes(articleSlug)) {
+  if (['test-article', 'test-karaoke', '${mattressSlug}'].includes(articleSlug)) {
     window.dataLayer ||= [];
     setTimeout(() => document.querySelector('a[href^="/booking?equipment="]')?.click(), 1000);
+  }
+  if (articleSlug === '${mattressSlug}') {
+    const setInput = (name, value) => {
+      const field = document.querySelector('input[name="' + name + '"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    setTimeout(() => {
+      setInput('endDate', '2099-12-05');
+      setInput('customerName', 'Тестовый Клиент');
+      setInput('customerPhone', '89990000000');
+      for (const name of ['offerAccepted', 'agreementAccepted', 'privacyAccepted']) {
+        document.querySelector('input[name="' + name + '"]').click();
+      }
+    }, 1900);
+    setTimeout(() => document.querySelector('form')?.requestSubmit(), 2400);
   }
   if (location.pathname === '/arenda-pylesosov-moskva' && new URLSearchParams(location.search).has('choose')) {
     window.dataLayer ||= [];
@@ -173,6 +198,7 @@ const instrumentation = `<script>
     document.documentElement.dataset.bookingArticleSlug = click?.article_slug || '';
     document.documentElement.dataset.bookingEquipment = click?.equipment || '';
     document.documentElement.dataset.bookingSource = click?.source || '';
+    document.documentElement.dataset.journeyStages = journeyStages.sort().join(',');
   }, 3500);
 })();
 </script>`
@@ -349,6 +375,12 @@ async function main() {
       assert.deepEqual(attribute(page, 'data-booking-selected')?.split(',').sort(), selected.split(',').sort(), url)
       if (width) assert.equal(attribute(page, 'data-viewport-width'), width, url)
     }
+
+    const trackedArticleBooking = await dumpDom(`${origin}/blog/${mattressSlug}`)
+    assert.equal(attribute(trackedArticleBooking, 'data-hydration-errors'), '[]')
+    assert.equal(attribute(trackedArticleBooking, 'data-spa-path'), '/booking/success')
+    assert.equal(attribute(trackedArticleBooking, 'data-journey-stages'),
+      'puzzi-mattress:dates_selected,puzzi-mattress:opened,puzzi-mattress:submitted')
 
     const audioBooking = await dumpDom(`${origin}/__mobile-smoke?audio=1`)
     assert.equal(attribute(audioBooking, 'data-hydration-errors'), '[]')

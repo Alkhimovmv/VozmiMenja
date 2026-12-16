@@ -32,6 +32,13 @@ export function resolvePublicRoute(input: string): PublicRoute {
     return { kind: 'admin' }
   }
 
+  const isLegacyCameraFilter = pathname === '/' && url.searchParams.get('category') === 'Камеры'
+    && !url.searchParams.has('search') && !url.searchParams.has('page')
+  if (isLegacyCameraFilter) {
+    url.searchParams.delete('category')
+    return { kind: 'redirect', location: `/arenda-gopro-moskva${url.search}${url.hash}`, cacheable: false }
+  }
+
   const redirectTarget = redirectMap[pathname]
   if (redirectTarget) {
     return {
@@ -58,11 +65,9 @@ export function resolvePublicRoute(input: string): PublicRoute {
   }
 
   if (publicPages.has(pathname)) {
-    return {
-      kind: 'page',
-      path: pathname,
-      cacheable: pathname !== '/booking' && pathname !== '/booking/success',
-    }
+    const isBookingPage = pathname === '/booking' || pathname === '/booking/success'
+    const isAttributedKaraoke = pathname === '/arenda-karaoke-komplekta-moskva' && url.searchParams.has('booking_from')
+    return { kind: 'page', path: pathname, cacheable: !isBookingPage && !isAttributedKaraoke }
   }
 
   return { kind: 'not-found', cacheable: false }

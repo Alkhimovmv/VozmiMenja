@@ -3,7 +3,14 @@ import { analyticsApi, type BookingFunnelReport } from '../../api/admin/analytic
 import { useAuthenticatedQuery } from '../../hooks/useAuthenticatedQuery'
 import { buildBookingFunnelRows } from '../../lib/bookingFunnel'
 
-const periods = [7, 30, 90] as const
+const periods = [7, 28, 30, 90] as const
+const journeyLabels = {
+  'puzzi-mattress': 'Статья о чистке матраса',
+  'puzzi-comparison': 'Статья со сравнением Puzzi 8/1 и 10/1',
+  'puzzi-car': 'Статья о химчистке салона авто',
+  'party-speaker-karaoke': 'Колонки для вечеринки → караоке',
+  'karaoke-kit': 'Страница караоке-комплекта',
+}
 
 export default function BookingFunnelPage() {
   const [days, setDays] = useState<(typeof periods)[number]>(30)
@@ -70,6 +77,40 @@ export default function BookingFunnelPage() {
           </div>
         )}
       </section>
+
+      {data?.journeys && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="booking-journey-title">
+          <h2 id="booking-journey-title" className="text-lg font-bold text-slate-900">Брони из статей и караоке</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-slate-500">
+                <tr>
+                  <th scope="col" className="py-2 pr-3">Источник</th>
+                  <th scope="col" className="p-2 text-right">Открыли форму</th>
+                  <th scope="col" className="p-2 text-right">Выбрали даты</th>
+                  <th scope="col" className="py-2 pl-2 text-right">Отправили заявку</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(journeyLabels).map(([source, label]) => {
+                  const counts = data.journeys?.find((journey) => journey.source === source)
+                  return (
+                    <tr key={source} className="border-t border-slate-100">
+                      <th scope="row" className="py-2 pr-3 font-medium text-slate-900">{label}</th>
+                      <td className="p-2 text-right">{counts?.opened ?? 0}</td>
+                      <td className="p-2 text-right">{counts?.datesSelected ?? 0}</td>
+                      <td className="py-2 pl-2 text-right">{counts?.submitted ?? 0}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs leading-5 text-slate-500">
+            Считаем один раз за сессию для каждого источника. Успешная отправка подтверждает даты по умолчанию.
+          </p>
+        </section>
+      )}
     </div>
   )
 }
