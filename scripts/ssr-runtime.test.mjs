@@ -266,6 +266,13 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   const legacyModel = await fetch(`${origin}/equipment/legacy-puzzi-81?utm_source=yandex`, { redirect: 'manual' })
   assert.equal(legacyModel.status, 301)
   assert.equal(legacyModel.headers.get('location'), '/equipment/karcher-puzzi-8-1?utm_source=yandex')
+  const legacyPuzziArticle = await fetch(
+    `${origin}/blog/puzzi-8-1-ili-10-1-kakoj-moyushchij-pylesos-vzyat?utm_source=google`,
+    { redirect: 'manual' },
+  )
+  assert.equal(legacyPuzziArticle.status, 301)
+  assert.equal(legacyPuzziArticle.headers.get('location'),
+    '/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat?utm_source=google')
   const expiredModel = await fetch(`${origin}/equipment/removed-model`, { redirect: 'manual' })
   assert.equal(expiredModel.status, 404)
   assert.equal(expiredModel.headers.get('location'), null)
@@ -383,7 +390,8 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(steamGuideHtml, /alt="Пароочиститель Karcher SC4 из каталога ВозьмиМеня"/)
   assert.match(productHtml, /data-equipment-selection-links[\s\S]*?href="\/equipment\/karcher-puzzi-10-1"/)
 
-  assert.match(htmlHead(productHtml), /<title[^>]*>Аренда моющего пылесоса Karcher Puzzi 8\/1 в Москве/)
+  const puzziTitle = htmlHead(productHtml).match(/<title[^>]*>([^<]+)<\/title>/)?.[1] || ''
+  assert.match(textContent(puzziTitle), /^Аренда Karcher Puzzi 8\/1 в Москве — 1 800 ₽\/сутки \(пн–чт\)(?: \| ВозьмиМеня)?$/)
   const puzziTen = await fetch(`${origin}/equipment/karcher-puzzi-10-1`)
   assert.match(htmlHead(await puzziTen.text()), /<title[^>]*>Аренда моющего пылесоса Karcher Puzzi 10\/1 в Москве/)
   const insta360 = await fetch(`${origin}/equipment/insta360-x5`)

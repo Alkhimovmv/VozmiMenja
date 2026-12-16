@@ -801,9 +801,12 @@ export default function EquipmentDetailsPage() {
   }
   // Совпадает со статическим title из generate-static-route-entrypoints.js.
   const displayName = selectionModel?.label || equipment.name
-  const rentalTitle = `Аренда ${selectionModel?.rentalName || equipment.name} в Москве`
+  const isPuzziEight = equipment.slug === 'karcher-puzzi-8-1'
+  const rentalName = isPuzziEight ? 'Karcher Puzzi 8/1' : selectionModel?.rentalName || equipment.name
+  const rentalTitle = `Аренда ${rentalName} в Москве`
+  const priceDays = isPuzziEight && hasWeekendPrice ? ' (пн–чт)' : ''
   const seoTitle = oneDayPrice > 0
-    ? `${rentalTitle} — ${formatPrice(oneDayPrice)}/сутки | ВозьмиМеня`
+    ? `${rentalTitle} — ${formatPrice(oneDayPrice)}/сутки${priceDays} | ВозьмиМеня`
     : `${rentalTitle} | ВозьмиМеня`
   const seoPrice = oneDayPrice > 0 ? `: ${formatPrice(oneDayPrice)} за ${oneDayDuration}` : ''
   const seoDescription = selectionModel

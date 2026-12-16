@@ -424,8 +424,12 @@ function getOneDayPrice(item) {
   return Number(pricing.day1) || Number(item?.pricePerDay || item?.price_per_day || 0)
 }
 
+function hasWeekendPrice(item) {
+  return Number(normalizePricing(item?.pricing).weekendDay) > 0
+}
+
 function getOneDayDuration(item) {
-  return Number(normalizePricing(item?.pricing).weekendDay) > 0 ? '1 сутки (пн–чт)' : '1 сутки'
+  return hasWeekendPrice(item) ? '1 сутки (пн–чт)' : '1 сутки'
 }
 
 function oneDayPriceSpecification(price) {
@@ -891,9 +895,12 @@ function buildProductSeo(route, item) {
   const canonicalUrl = `${SITE_ORIGIN}${equipmentRoute(item)}`
   // Совпадает с seoTitle/seoDescription в EquipmentDetailsPage.tsx.
   const selectedModel = selectionBySlug.get(item.slug)
-  const rentalTitle = `Аренда ${selectedModel?.rentalName || item.name} в Москве`
+  const isPuzziEight = item.slug === 'karcher-puzzi-8-1'
+  const rentalName = isPuzziEight ? 'Karcher Puzzi 8/1' : selectedModel?.rentalName || item.name
+  const rentalTitle = `Аренда ${rentalName} в Москве`
+  const priceDays = isPuzziEight && hasWeekendPrice(item) ? ' (пн–чт)' : ''
   const title = price > 0
-    ? `${rentalTitle} — ${formatPrice(price)} ₽/сутки | ВозьмиМеня`
+    ? `${rentalTitle} — ${formatPrice(price)} ₽/сутки${priceDays} | ВозьмиМеня`
     : `${rentalTitle} | ВозьмиМеня`
   const dailyDescription = `${selectedModel?.label || item.name} в аренду в Москве: ${formatPrice(price)} ₽ за ${getOneDayDuration(item)}`
   const description = price > 0

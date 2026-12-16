@@ -22,6 +22,9 @@ test('every frontend redirect is a permanent Nginx redirect that preserves query
   assert.equal(redirects['/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat-dlya-himchistki-divana'],
     '/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat')
 
+  assert.equal(redirects['/blog/puzzi-8-1-ili-10-1-kakoj-moyushchij-pylesos-vzyat'],
+    '/blog/puzzi-8-1-ili-puzzi-10-1-kakoj-moyushchij-pylesos-vzyat')
+
   for (const [source, target] of Object.entries(redirects)) {
     const location = config.match(
       new RegExp(`location\\s*=\\s*${escapeRegExp(source)}\\s*\\{([^}]*)\\}`),
