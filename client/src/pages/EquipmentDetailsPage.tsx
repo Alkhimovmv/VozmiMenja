@@ -714,9 +714,9 @@ export default function EquipmentDetailsPage() {
   const longTermPrice = getLongTermDailyPrice(equipment.pricing, equipment.pricePerDay)
   const hasWeekendPrice = Number(equipment.pricing?.weekendDay) > 0
   const oneDayDuration = hasWeekendPrice ? '1 сутки (пн–чт)' : '1 сутки'
-  // Выгода недели: та же функция, что считает сумму брони, против 7 × цена первых суток.
-  const weekTotal = getPeriodPrice(equipment.pricing, 7, equipment.pricePerDay)
-  const weekSaving = oneDayPrice * 7 - weekTotal
+  // Без дат можно показывать итог недели только для моделей без отдельной ставки пт–вс.
+  const weekTotal = hasWeekendPrice ? null : getPeriodPrice(equipment.pricing, 7, equipment.pricePerDay)
+  const weekSaving = weekTotal === null ? 0 : oneDayPrice * 7 - weekTotal
   const canonicalPath = equipmentPath(equipment)
   const canonicalUrl = `https://vozmimenya.ru${canonicalPath}`
 
@@ -916,9 +916,8 @@ export default function EquipmentDetailsPage() {
               {longTermPrice && (
                 <div className="mb-5 rounded-xl bg-slate-50 px-3 py-2 text-sm">
                   <p data-rental-long-term className="text-muted">
-                    <strong className="font-bold text-ink">{formatPrice(longTermPrice.dailyPrice)}</strong> за сутки при аренде от {longTermPrice.days} суток
+                    <strong className="font-bold text-ink">{formatPrice(longTermPrice.dailyPrice)}</strong> за сутки{hasWeekendPrice ? ' (пн–чт)' : ''} при аренде от {longTermPrice.days} суток
                   </p>
-                  {hasWeekendPrice && <p className="mt-1 text-xs text-muted">Итог зависит от дат аренды.</p>}
                   <Link
                     to="/arenda-tehniki-na-mesyac-moskva"
                     onClick={() => trackEvent('monthly_rental_link_click', { source: 'equipment_price_card', equipment_id: equipment.id })}
@@ -940,15 +939,20 @@ export default function EquipmentDetailsPage() {
                     {pricingTiers.map((tier) => (
                       <div key={tier.label} className="flex items-center justify-between text-sm">
                         <span className="text-muted">
-                          {tier.key === 'day1' ? oneDayDuration : tier.label}
+                          {tier.key === 'day1' ? oneDayDuration : tier.label}{hasWeekendPrice && tier.days > 1 ? ' (пн–чт)' : ''}
                         </span>
                         <span className="font-bold text-ink">
-                          {formatPrice(tier.value)}{tier.suffix}
+                          {hasWeekendPrice && tier.isPackage ? `≈ ${formatPrice(Math.round(tier.effectiveDailyPrice))}/сут` : `${formatPrice(tier.value)}${tier.suffix}`}
                         </span>
                       </div>
                     ))}
                   </div>
-                  {weekSaving > 0 && (
+                  {hasWeekendPrice && (
+                    <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-muted">
+                      С пятницы по воскресенье действует отдельная ставка, в том числе при долгой аренде. Итог по выбранным датам покажет форма брони.
+                    </p>
+                  )}
+                  {weekTotal !== null && weekSaving > 0 && (
                     <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
                       7 суток — <strong>{formatPrice(weekTotal)}</strong> вместо {formatPrice(oneDayPrice * 7)}, выгода {formatPrice(weekSaving)}
                     </p>
