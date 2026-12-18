@@ -78,7 +78,6 @@
     "https://www.avito.ru/brands/bec2558749c417a5576049cbce277ace/all"
   ],
   "openingHours": "Mo-Su 00:00-23:59",
-  "priceRange": "от 400 ₽ в сутки",
   "location": [
     {
       "@type": "Place",
@@ -97,14 +96,7 @@
         "longitude": 37.759231
       },
       "url": "https://vozmimenya.ru/arenda-tehniki-u-metro-volzhskaya-kuzminki",
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": 5,
-        "reviewCount": 35,
-        "ratingCount": 36,
-        "source": "https://yandex.ru/maps/org/vozmi_menya/206350428739/",
-        "checkedAt": "2026-10-21"
-      }
+      "hasMap": "https://yandex.ru/maps/org/vozmi_menya/206350428739/"
     },
     {
       "@type": "Place",
@@ -123,31 +115,30 @@
         "longitude": 37.570051
       },
       "url": "https://vozmimenya.ru/arenda-tehniki-u-metro-dinamo",
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": 4.3,
-        "reviewCount": 6,
-        "ratingCount": 7,
-        "source": "https://yandex.ru/maps/org/vozmi_menya/95879395485/",
-        "checkedAt": "2026-11-09"
-      }
+      "hasMap": "https://yandex.ru/maps/org/vozmi_menya/95879395485/"
     }
   ],
   "rentalTerms": {
     "source": "https://vozmimenya.ru/faq",
     "pickup": "Постамат 24/7 у м. Волжская и м. Динамо, доставка курьером Яндекс Go по Москве или встреча в офисе.",
-    "deposit": "Не требуется при постоянной регистрации в Москве или Московской области; иначе 50% стоимости оборудования, возвращается при возврате.",
+    "deposit": "Проверить условия для конкретной позиции по карточке и FAQ; подтвердить сумму при бронировании.",
     "documents": "Фото основной страницы паспорта и страницы с регистрацией.",
-    "cancellation": "Бесплатно не позднее чем за 24 часа до начала аренды; позже — 50% стоимости аренды.",
+    "cancellation": "Смотреть публичную оферту и договор аренды.",
     "payment": "Наличные, банковский перевод, оплата картой по ссылке; безналичный расчёт для юрлиц.",
-    "longRental": "Специальные тарифы при аренде свыше 7 дней."
+    "longRental": "Минимальный срок и тариф зависят от модели.",
+    "sources": {
+      "faq": "https://vozmimenya.ru/faq",
+      "offer": "https://vozmimenya.ru/offer",
+      "rentalAgreement": "https://vozmimenya.ru/rental-agreement",
+      "longRental": "https://vozmimenya.ru/arenda-tehniki-na-mesyac-moskva",
+      "booking": "https://vozmimenya.ru/booking"
+    }
   },
   "serviceFacts": {
-    "customers": "5000+ довольных клиентов",
-    "experience": "Более 8 лет на рынке",
-    "delivery": "Доставка по Москве 24/7 курьером Яндекс Go, обычно за 2–4 часа; стоимость по тарифу Яндекс Go",
-    "support": "Поддержка 24/7 по телефону и в Telegram",
+    "delivery": "Курьерская доставка по Москве; сроки и стоимость уточняются по адресу.",
+    "deliverySource": "https://vozmimenya.ru/delivery",
     "pickup": "Самовывоз и возврат через постамат 24/7 у м. Волжская и м. Динамо",
-    "confirmedBy": "владелец, 2026-11-08"
+    "availability": "Доступность техники на выбранные даты и в выбранной точке подтверждает менеджер.",
+    "pricing": "Точные цены на выбранные даты смотрите в карточке техники и при бронировании; priceList, если есть, — датированный снимок каталога."
   }
 }
