@@ -54,7 +54,7 @@ const json = (response, payload, status = 200) => {
   response.end(JSON.stringify(payload))
 }
 
-function createMockApi() {
+function createMockApi(bookings) {
   return createServer((request, response) => {
     const url = new URL(request.url || '/', 'http://127.0.0.1')
     if (url.pathname === '/api/equipment/stats') return json(response, { success: true, data: { totalEquipment: 1, totalCategories: 1 } })
@@ -70,7 +70,16 @@ function createMockApi() {
       response.end()
       return
     }
-    if (url.pathname === '/api/bookings' && request.method === 'POST') return json(response, { success: true, data: { id: 'local-booking-journey' } })
+    if (url.pathname === '/api/bookings' && request.method === 'POST') {
+      let body = ''
+      request.setEncoding('utf8')
+      request.on('data', (chunk) => { body += chunk })
+      request.on('end', () => {
+        bookings.push(JSON.parse(body))
+        json(response, { success: true, data: { id: 'local-booking-journey' } })
+      })
+      return
+    }
     if (url.pathname === `/api/articles/slug/${article.slug}`) return json(response, article)
     if (url.pathname === `/api/articles/slug/${mattressSlug}`) return json(response, { ...article, slug: mattressSlug })
     if (url.pathname === '/api/articles/slug/kak-ubrat-stroitelnuyu-pyl-posle-remonta') {
@@ -123,15 +132,65 @@ const instrumentation = `<script>
       field.dispatchEvent(new Event('input', { bubbles: true }));
       field.dispatchEvent(new Event('change', { bubbles: true }));
     };
+    const form = () => document.querySelector('form');
+    const next = () => form().requestSubmit();
+    const stage = () => document.querySelector('ol[aria-label="Шаги бронирования"] [aria-current="step"]')?.textContent?.trim().charAt(0);
+    const selectOffice = (value) => {
+      const field = form().querySelector('[name=officeId]');
+      field.value = value;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    const delivery = new URLSearchParams(location.search).has('delivery');
+    const steps = [];
     setTimeout(() => {
       setInput('endDate', '2099-12-05');
+      next();
+    }, 1750);
+    setTimeout(() => {
+      document.documentElement.dataset.bookingRejectedIso = String(stage() === '1' && Boolean(document.querySelector('form [role="alert"]')));
+      setInput('endDate', '05.12.2099');
+      steps.push(stage());
+      next();
+    }, 1900);
+    setTimeout(() => {
+      steps.push(stage());
+      if (delivery) {
+        form().querySelector('[name=deliveryMethod][value=delivery]').click();
+      } else {
+        selectOffice('2');
+      }
+    }, 2200);
+    setTimeout(() => {
+      if (delivery) {
+        next();
+      } else {
+        Array.from(form().querySelectorAll('button')).find(button => button.textContent.trim() === 'Назад').click();
+      }
+    }, 2400);
+    setTimeout(() => {
+      steps.push(stage());
+      if (delivery) {
+        const address = form().querySelector('[name=deliveryAddress]');
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(address, 'Тестовый адрес');
+        address.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      next();
+    }, 2600);
+    setTimeout(() => {
+      steps.push(stage());
+      if (!delivery && form().querySelector('[name=officeId]').value !== '2') throw new Error('Потерян выбранный постамат');
+      if (!delivery) next();
+    }, 2850);
+    setTimeout(() => {
+      steps.push(stage());
+      document.documentElement.dataset.bookingSteps = steps.join(',');
       setInput('customerName', 'Тестовый Клиент');
       setInput('customerPhone', '89990000000');
       for (const name of ['offerAccepted', 'agreementAccepted', 'privacyAccepted']) {
         document.querySelector('input[name="' + name + '"]').click();
       }
-    }, 1900);
-    setTimeout(() => document.querySelector('form')?.requestSubmit(), 2400);
+    }, 3150);
+    setTimeout(next, 3450);
   }
   if (location.pathname === '/arenda-pylesosov-moskva' && new URLSearchParams(location.search).has('choose')) {
     window.dataLayer ||= [];
@@ -185,6 +244,7 @@ const instrumentation = `<script>
     document.documentElement.dataset.whatsapp = String(Boolean(document.querySelector('a[href^="https://wa.me/"]')));
     document.documentElement.dataset.bookingForm = String(Boolean(document.querySelector('form')));
     document.documentElement.dataset.viewportWidth = String(innerWidth);
+    document.documentElement.dataset.fitsViewport = String(document.documentElement.scrollWidth <= innerWidth);
     if (location.hash === '#wd5-price-estimate') {
       const target = document.querySelector(location.hash)?.getBoundingClientRect();
       document.documentElement.dataset.wd5AnchorVisible = String(Boolean(target && target.top >= 0 && target.top < innerHeight));
@@ -193,13 +253,13 @@ const instrumentation = `<script>
       document.documentElement.dataset.wd5BookingStart = document.querySelector('input[name="startDate"]')?.value || '';
       document.documentElement.dataset.wd5BookingEnd = document.querySelector('input[name="endDate"]')?.value || '';
     }
-    document.documentElement.dataset.bookingSelected = Array.from(document.querySelectorAll('form select option:disabled')).map(option => option.value).join(',');
+    document.documentElement.dataset.bookingSelected = Array.from(document.querySelectorAll('#booking-equipment option:disabled')).map(option => option.value).join(',');
     const click = (window.dataLayer || []).find(item => item?.event === 'booking_cta_click');
     document.documentElement.dataset.bookingArticleSlug = click?.article_slug || '';
     document.documentElement.dataset.bookingEquipment = click?.equipment || '';
     document.documentElement.dataset.bookingSource = click?.source || '';
     document.documentElement.dataset.journeyStages = journeyStages.sort().join(',');
-  }, 3500);
+  }, 4200);
 })();
 </script>`
 
@@ -216,6 +276,7 @@ function createGateway({ apiOrigin, ssrOrigin }) {
       if (url.pathname === '/__mobile-smoke') {
         response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
         let scenarioPath = '/blog/test-karaoke'
+        if (url.searchParams.has('delivery')) scenarioPath = `/blog/${mattressSlug}?delivery=1`
         if (url.searchParams.has('catalog')) scenarioPath = '/arenda-pylesosov-moskva?choose'
         if (url.searchParams.has('audio')) scenarioPath = '/arenda-audiooborudovaniya-moskva?utm_source=yandex_maps&amp;utm_medium=profile&amp;utm_campaign=volzhskaya'
         if (url.searchParams.has('wd5')) scenarioPath = '/arenda-stroitelnogo-pylesosa-posle-remonta-moskva?wd5-estimate-test'
@@ -313,7 +374,8 @@ async function main() {
   assert.ok(chromePath, 'Chrome/Chromium not found; set CHROME_PATH')
   assert.ok(existsSync(new URL('../client/dist/index.html', import.meta.url)), 'Run the client build before browser smoke')
 
-  const api = createMockApi()
+  const bookings = []
+  const api = createMockApi(bookings)
   const apiOrigin = await listen(api)
   process.env.SSR_API_URL = `${apiOrigin}/api`
   const { createSsrServer } = await import(new URL('../client/ssr-server.mjs', import.meta.url))
@@ -379,8 +441,27 @@ async function main() {
     const trackedArticleBooking = await dumpDom(`${origin}/blog/${mattressSlug}`)
     assert.equal(attribute(trackedArticleBooking, 'data-hydration-errors'), '[]')
     assert.equal(attribute(trackedArticleBooking, 'data-spa-path'), '/booking/success')
+    assert.equal(attribute(trackedArticleBooking, 'data-booking-steps'), '1,2,1,2,3')
+    assert.equal(attribute(trackedArticleBooking, 'data-booking-rejected-iso'), 'true')
+    assert.equal(bookings.length, 1)
+    assert.equal(bookings[0].officeId, 2)
+    assert.equal(bookings[0].deliveryMethod, 'pickup')
+    assert.equal(bookings[0].equipmentId, 'karcher-puzzi-8-1')
+    assert.equal(bookings[0].endDate, '2099-12-05')
+    assert.equal(bookings[0].legal.privacyAccepted, true)
     assert.equal(attribute(trackedArticleBooking, 'data-journey-stages'),
       'puzzi-mattress:dates_selected,puzzi-mattress:opened,puzzi-mattress:submitted')
+
+    const deliveryBooking = await dumpDom(`${origin}/__mobile-smoke?delivery=1`)
+    assert.equal(attribute(deliveryBooking, 'data-hydration-errors'), '[]')
+    assert.equal(attribute(deliveryBooking, 'data-spa-path'), '/booking/success')
+    assert.equal(attribute(deliveryBooking, 'data-viewport-width'), '390')
+    assert.equal(attribute(deliveryBooking, 'data-fits-viewport'), 'true')
+    assert.equal(attribute(deliveryBooking, 'data-booking-steps'), '1,2,2,3,3')
+    assert.equal(bookings.length, 2)
+    assert.equal(bookings[1].deliveryMethod, 'delivery')
+    assert.equal(bookings[1].deliveryAddress, 'Тестовый адрес')
+    assert.equal(bookings[1].officeId, undefined)
 
     const audioBooking = await dumpDom(`${origin}/__mobile-smoke?audio=1`)
     assert.equal(attribute(audioBooking, 'data-hydration-errors'), '[]')
@@ -422,8 +503,8 @@ async function main() {
     assert.equal(attribute(estimate, 'data-spa-path'), '/booking')
     assert.equal(attribute(estimate, 'data-booking-selected'), 'test-karcher-wd5')
     assert.equal(attribute(estimate, 'data-booking-source'), 'wd5_rental_estimate')
-    assert.equal(attribute(estimate, 'data-wd5-booking-start'), '2099-12-04')
-    assert.equal(attribute(estimate, 'data-wd5-booking-end'), '2099-12-11')
+    assert.equal(attribute(estimate, 'data-wd5-booking-start'), '04.12.2099')
+    assert.equal(attribute(estimate, 'data-wd5-booking-end'), '11.12.2099')
 
     const fromGuide = await dumpDom(`${origin}/blog/kak-ubrat-stroitelnuyu-pyl-posle-remonta`)
     assert.equal(attribute(fromGuide, 'data-hydration-errors'), '[]')

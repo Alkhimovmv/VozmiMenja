@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { format, parseISO } from 'date-fns'
+import { ru } from 'date-fns/locale'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
 import SEO from '../components/SEO'
 import { useCreateBooking, useEquipment, usePublicOffices } from '../hooks/useEquipment'
 import { calculateBillableRentalDays } from '../utils/pricing'
@@ -22,6 +26,53 @@ import {
   resolveEquipmentSelection,
 } from '../lib/selfServiceBooking'
 import { useRenderEnvironment } from '../ssr/renderContext'
+
+const BOOKING_STEPS = [
+  { title: 'Техника и даты', hint: 'Выберите комплект и срок. Стоимость обновится сразу.' },
+  { title: 'Получение', hint: 'Выберите удобный постамат или укажите адрес доставки.' },
+  { title: 'Контакты', hint: 'По этим контактам менеджер подтвердит заявку.' },
+] as const
+
+const BOOKING_DATE_FORMAT = 'dd.MM.yyyy'
+
+const displayBookingDate = (value: string) => value ? format(parseISO(value), BOOKING_DATE_FORMAT) : ''
+
+function BookingDateField({ name, label, value, min, onChange }: {
+  name: 'startDate' | 'endDate'
+  label: string
+  value: string
+  min: string
+  onChange: (value: string) => void
+}) {
+  const id = `booking-${name}`
+  const [typedValue, setTypedValue] = useState<string | null>(null)
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-sm font-bold text-slate-700">{label} *</label>
+      <DatePicker
+        id={id}
+        name={name}
+        selected={value ? parseISO(value) : null}
+        minDate={parseISO(min)}
+        value={typedValue ?? displayBookingDate(value)}
+        onChangeRaw={(event) => {
+          if (event?.target instanceof HTMLInputElement) setTypedValue(event.target.value)
+        }}
+        onChange={(date) => {
+          setTypedValue(null)
+          onChange(date ? format(date, 'yyyy-MM-dd') : '')
+        }}
+        dateFormat={BOOKING_DATE_FORMAT}
+        locale={ru}
+        strictParsing
+        required
+        placeholderText="ДД.ММ.ГГГГ"
+        wrapperClassName="w-full"
+        className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+      />
+    </div>
+  )
+}
 
 const LEGAL_TERMS_VERSION = 'offer-2026-05-09_agreement-2026-05-09_privacy-current'
 
@@ -98,6 +149,24 @@ export default function SelfServiceBookingPage() {
   const { data: officesResponse, isLoading: isOfficesLoading } = usePublicOffices()
   const createBookingMutation = useCreateBooking()
   const formStartedTracked = useRef(false)
+  const [step, setStep] = useState(0)
+  const [stepError, setStepError] = useState('')
+  const stepHeading = useRef<HTMLHeadingElement>(null)
+  const focusOnStepChange = useRef(false)
+
+  useEffect(() => {
+    if (focusOnStepChange.current) {
+      focusOnStepChange.current = false
+      stepHeading.current?.focus()
+    }
+  }, [step])
+
+  const goToStep = (nextStep: number) => {
+    setStepError('')
+    if (nextStep === step) return
+    focusOnStepChange.current = true
+    setStep(nextStep)
+  }
 
   const equipment = useMemo(() => equipmentResponse?.data || [], [equipmentResponse?.data])
   const offices = useMemo(() => officesResponse?.data || [], [officesResponse?.data])
@@ -196,16 +265,15 @@ export default function SelfServiceBookingPage() {
     trackBookingFunnelStage('equipment_selected', { equipmentId: equipmentIds[0] })
   }, [equipment, searchParams])
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value, type } = event.target
-    const checked = type === 'checkbox' ? (event.target as HTMLInputElement).checked : undefined
+  const updateField = (name: string, value: string | boolean) => {
+    setStepError('')
 
     if (!formStartedTracked.current) {
       formStartedTracked.current = true
       trackBookingFunnelStage('form_started')
     }
 
-    if (bookingJourney && (name === 'startDate' || name === 'endDate' || name === 'startTime' || name === 'endTime')) {
+    if (typeof value === 'string' && bookingJourney && (name === 'startDate' || name === 'endDate' || name === 'startTime' || name === 'endTime')) {
       const dates = { ...formData, [name]: value }
       if (dates.startDate >= today && calculateBillableRentalDays(
         dates.startDate, dates.endDate, dates.startTime, dates.endTime,
@@ -216,16 +284,18 @@ export default function SelfServiceBookingPage() {
 
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox'
-        ? checked
-        : name === 'customerPhone'
-        ? formatPhoneNumber(value)
-        : value,
+      [name]: name === 'customerPhone' && typeof value === 'string' ? formatPhoneNumber(value) : value,
     }))
+  }
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = event.target
+    updateField(name, type === 'checkbox' ? (event.target as HTMLInputElement).checked : value)
   }
 
   const addEquipment = (equipmentId: string) => {
     if (!equipmentId) return
+    setStepError('')
 
     setFormData((prev) => ({
       ...prev,
@@ -258,31 +328,63 @@ export default function SelfServiceBookingPage() {
     }))
   }
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
+    if (createBookingMutation.isPending) return
+
+    const showError = (errorStep: number, message: string) => {
+      goToStep(errorStep)
+      setStepError(message)
+    }
+
     if (selectedEquipmentItems.length === 0) {
-      toast.error('Выберите хотя бы одно оборудование')
+      showError(0, 'Выберите хотя бы одну позицию')
+      return
+    }
+    if (step === 0) {
+      // The calendar retains the last valid selection while an invalid date is being typed.
+      const fields = event.currentTarget.elements
+      if ((['startDate', 'endDate'] as const).some((name) =>
+        (fields.namedItem(name) as HTMLInputElement | null)?.value
+          !== displayBookingDate(formData[name]),
+      )) {
+        showError(0, 'Укажите даты в формате ДД.ММ.ГГГГ')
+        return
+      }
+    }
+    if (formData.startDate < today || rentalDays === 0) {
+      showError(0, 'Проверьте даты и время аренды: возврат должен быть позже получения')
+      return
+    }
+    if (step === 0) {
+      goToStep(1)
+      return
+    }
+
+    if (formData.deliveryMethod === 'pickup' && !selectedPickupOffice) {
+      showError(1, isOfficesLoading ? 'Подождите, пока загрузятся постаматы' : 'Выберите постамат или доставку')
+      return
+    }
+    if (formData.deliveryMethod === 'delivery' && !formData.deliveryAddress.trim()) {
+      showError(1, 'Укажите адрес доставки или выберите самовывоз')
+      return
+    }
+    if (step === 1) {
+      goToStep(2)
       return
     }
 
     if (!isFullName(formData.customerName)) {
-      toast.error('Укажите ФИО: минимум фамилию и имя')
+      showError(2, 'Укажите ФИО: минимум фамилию и имя')
       return
     }
-
-    if (rentalDays === 0) {
-      toast.error('Дата окончания не может быть раньше даты начала')
+    if (formData.customerPhone.replace(/\D/g, '').length !== 11) {
+      showError(2, 'Введите телефон полностью')
       return
     }
-
-    if (formData.deliveryMethod === 'delivery' && !formData.deliveryAddress.trim()) {
-      toast.error('Укажите адрес доставки или выберите самовывоз')
-      return
-    }
-
     if (!allLegalAccepted) {
-      toast.error('Подтвердите ознакомление с офертой, договором и обработкой персональных данных')
+      showError(2, 'Подтвердите ознакомление с офертой, договором и обработкой персональных данных')
       return
     }
 
@@ -381,9 +483,9 @@ export default function SelfServiceBookingPage() {
         <div className="container mx-auto px-4">
           <div className="mx-auto max-w-3xl text-center">
             <p className="mb-3 text-xs font-bold uppercase tracking-[0.28em] text-blue-100">Онлайн-бронь</p>
-            <h1 className="text-4xl font-extrabold text-white md:text-5xl">Заполните бронь сами — менеджер только подтвердит выдачу</h1>
+            <h1 className="text-4xl font-extrabold text-white md:text-5xl">Забронируйте технику онлайн</h1>
             <p className="mt-4 text-lg text-blue-100">
-              Выберите оборудование, срок и способ получения. Данные сразу попадут в админку, а согласие с документами сохранится в заявке.
+              Три шага: техника и даты, получение, контакты. Менеджер подтвердит заявку.
             </p>
           </div>
         </div>
@@ -393,260 +495,276 @@ export default function SelfServiceBookingPage() {
         <div className="container mx-auto grid max-w-6xl gap-6 px-4 lg:grid-cols-[1fr_360px]">
           <form onSubmit={handleSubmit} className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <div>
-              <h2 className="text-2xl font-black text-slate-900">Данные брони</h2>
-              <p className="mt-1 text-sm text-slate-500">Поля со звёздочкой обязательны.</p>
-            </div>
-
-            <div className="block">
-              <label htmlFor="booking-equipment" className="text-sm font-bold text-slate-700">Оборудование *</label>
-              <select
-                id="booking-equipment"
-                name="nextEquipmentId"
-                value={formData.nextEquipmentId}
-                onChange={handleAddEquipment}
-                className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              >
-                <option value="">{isLoading ? 'Загружаем оборудование...' : 'Добавьте оборудование в комплект'}</option>
-                {groupedEquipment.map(([category, items]) => (
-                  <optgroup key={category} label={category}>
-                    {items.map((item) => (
-                      <option key={item.id} value={item.id} disabled={formData.equipmentIds.includes(item.id)}>
-                        {item.name} — {getEquipmentBookingHint(item)}
-                      </option>
-                    ))}
-                  </optgroup>
+              <ol aria-label="Шаги бронирования" className="mb-5 grid grid-cols-3 gap-2">
+                {BOOKING_STEPS.map(({ title }, index) => (
+                  <li key={title} aria-current={index === step ? 'step' : undefined}
+                    className={`border-t-4 pt-2 text-xs font-bold sm:text-sm ${index <= step ? 'border-blue-600 text-slate-900' : 'border-slate-200 text-slate-500'}`}>
+                    <span className="mr-1">{index + 1}.</span>{title}
+                  </li>
                 ))}
-              </select>
-              {selectedEquipmentItems.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {selectedEquipmentItems.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3">
-                      <div>
-                        <div className="font-bold text-slate-900">{item.name}</div>
-                        <div className="mt-0.5 text-xs leading-relaxed text-slate-600">{getEquipmentBookingHint(item)}</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveEquipment(item.id)}
-                        className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition hover:text-red-600"
-                      >
-                        Убрать
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {bookingUpsell && (
-                <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="text-sm font-black text-slate-900">{bookingUpsell.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-600">{bookingUpsell.description}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddBookingUpsell}
-                    className="min-h-11 shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white transition hover:bg-slate-800"
-                  >
-                    {bookingUpsell.button}
-                  </button>
-                </div>
-              )}
-              <p className="mt-2 text-xs text-slate-500">Можно добавить несколько позиций — например колонку и камеру одной заявкой-комплектом.</p>
+              </ol>
+              <h2 ref={stepHeading} tabIndex={-1} className="text-2xl font-black text-slate-900">
+                {BOOKING_STEPS[step].title}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">{BOOKING_STEPS[step].hint}</p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">Дата начала *</span>
-                <input
-                  type="date"
-                  name="startDate"
-                  aria-label="Дата начала"
-                  value={formData.startDate}
-                  min={today}
-                  onChange={handleChange}
-                  required
-                  className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">Дата возврата *</span>
-                <input
-                  type="date"
-                  name="endDate"
-                  aria-label="Дата возврата"
-                  value={formData.endDate}
-                  min={formData.startDate || today}
-                  onChange={handleChange}
-                  required
-                  className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
-              </label>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">Время получения</span>
-                <input
-                  type="time"
-                  name="startTime"
-                  aria-label="Время получения"
-                  value={formData.startTime}
-                  onChange={handleChange}
-                  className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">Время возврата</span>
-                <input
-                  type="time"
-                  name="endTime"
-                  aria-label="Время возврата"
-                  value={formData.endTime}
-                  onChange={handleChange}
-                  className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
-              </label>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">ФИО *</span>
-                <input
-                  name="customerName"
-                  value={formData.customerName}
-                  onChange={handleChange}
-                  required
-                  minLength={5}
-                  autoComplete="name"
-                  placeholder="Иванов Иван"
-                  className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">Телефон *</span>
-                <input
-                  name="customerPhone"
-                  value={formData.customerPhone}
-                  onChange={handleChange}
-                  required
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="+7 (999) 000-00-00"
-                  className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
-              </label>
-            </div>
-
-            <div>
-              <label className="block">
-                <span className="text-sm font-bold text-slate-700">Как удобнее связаться</span>
+            <fieldset hidden={step !== 0} disabled={step !== 0} className="min-w-0 space-y-5">
+              <div className="block">
+                <label htmlFor="booking-equipment" className="text-sm font-bold text-slate-700">Оборудование *</label>
                 <select
-                  name="preferredContact"
-                  value={formData.preferredContact}
-                  onChange={handleChange}
-                  className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  id="booking-equipment"
+                  name="nextEquipmentId"
+                  value={formData.nextEquipmentId}
+                  onChange={handleAddEquipment}
+                  className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                 >
-                  <option>Telegram</option>
-                  <option>WhatsApp</option>
-                  <option>Звонок</option>
-                  <option>SMS</option>
+                  <option value="">{isLoading ? 'Загружаем оборудование...' : 'Добавьте оборудование в комплект'}</option>
+                  {groupedEquipment.map(([category, items]) => (
+                    <optgroup key={category} label={category}>
+                      {items.map((item) => (
+                        <option key={item.id} value={item.id} disabled={formData.equipmentIds.includes(item.id)}>
+                          {item.name} — {getEquipmentBookingHint(item)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
-              </label>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-700">Способ получения *</p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <label className={`flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border p-3 ${formData.deliveryMethod === 'pickup' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
-                  <input type="radio" name="deliveryMethod" value="pickup" checked={formData.deliveryMethod === 'pickup'} onChange={handleChange} />
-                  <span>
-                    <strong className="block text-sm text-slate-900">Самовывоз 24/7 — бесплатно</strong>
-                    <span className="mt-1 block text-xs leading-5 text-slate-600">Заберите и верните технику в выбранном постамате.</span>
-                  </span>
-                </label>
-                <label className={`flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border p-3 ${formData.deliveryMethod === 'delivery' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
-                  <input type="radio" name="deliveryMethod" value="delivery" checked={formData.deliveryMethod === 'delivery'} onChange={handleChange} />
-                  <span>
-                    <strong className="block text-sm text-slate-900">Доставка к вам и обратно</strong>
-                    <span className="mt-1 block text-xs leading-5 text-slate-600">Курьер привезёт технику и заберёт после аренды.</span>
-                  </span>
-                </label>
-              </div>
-              {formData.deliveryMethod === 'pickup' ? (
-                <label className="mt-4 block">
-                  <span className="text-sm font-bold text-slate-700">Где удобно забрать и вернуть *</span>
-                  <select
-                    name="officeId"
-                    value={formData.officeId || String(selectedPickupOffice?.id || '')}
-                    onChange={handleChange}
-                    required
-                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                  >
-                    <option value="">{isOfficesLoading ? 'Загружаем точки...' : 'Выберите постамат'}</option>
-                    {offices.map((office) => (
-                      <option key={office.id} value={office.id}>
-                        {formatOfficeLabel(office)}
-                      </option>
+                {selectedEquipmentItems.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {selectedEquipmentItems.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3">
+                        <div>
+                          <div className="font-bold text-slate-900">{item.name}</div>
+                          <div className="mt-0.5 text-xs leading-relaxed text-slate-600">{getEquipmentBookingHint(item)}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveEquipment(item.id)}
+                          className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition hover:text-red-600"
+                        >
+                          Убрать
+                        </button>
+                      </div>
                     ))}
-                  </select>
-                </label>
-              ) : (
-                <label className="mt-4 block">
-                  <span className="text-sm font-bold text-slate-700">Куда доставить и откуда забрать *</span>
-                  <textarea
-                    name="deliveryAddress"
-                    value={formData.deliveryAddress}
+                  </div>
+                )}
+                {bookingUpsell && (
+                  <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <div className="text-sm font-black text-slate-900">{bookingUpsell.title}</div>
+                      <div className="mt-0.5 text-xs text-slate-600">{bookingUpsell.description}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddBookingUpsell}
+                      className="min-h-11 shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-sm font-black text-white transition hover:bg-slate-800"
+                    >
+                      {bookingUpsell.button}
+                    </button>
+                  </div>
+                )}
+                <p className="mt-2 text-xs text-slate-500">Можно добавить несколько позиций — например колонку и камеру одной заявкой-комплектом.</p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <BookingDateField name="startDate" label="Дата начала" value={formData.startDate} min={today}
+                  onChange={(date) => updateField('startDate', date)} />
+                <BookingDateField name="endDate" label="Дата возврата" value={formData.endDate} min={formData.startDate || today}
+                  onChange={(date) => updateField('endDate', date)} />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-sm font-bold text-slate-700">Время получения</span>
+                  <input
+                    type="time"
+                    name="startTime"
+                    aria-label="Время получения"
+                    value={formData.startTime}
                     onChange={handleChange}
-                    rows={3}
-                    required
-                    placeholder="Адрес, подъезд, этаж и удобное время"
                     className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                   />
-                  <span className="mt-2 block text-xs leading-5 text-slate-600">
-                    Ехать в офис не нужно. Доставка туда и обратно оплачивается отдельно по тарифу Яндекс Go.
-                  </span>
                 </label>
+                <label className="block">
+                  <span className="text-sm font-bold text-slate-700">Время возврата</span>
+                  <input
+                    type="time"
+                    name="endTime"
+                    aria-label="Время возврата"
+                    value={formData.endTime}
+                    onChange={handleChange}
+                    className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset hidden={step !== 1} disabled={step !== 1} className="min-w-0 space-y-5">
+              <div className="rounded-2xl border border-slate-200 p-4">
+                <p className="text-sm font-bold text-slate-700">Способ получения *</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <label className={`flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border p-3 ${formData.deliveryMethod === 'pickup' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
+                    <input type="radio" name="deliveryMethod" value="pickup" checked={formData.deliveryMethod === 'pickup'} onChange={handleChange} />
+                    <span>
+                      <strong className="block text-sm text-slate-900">Самовывоз 24/7 — бесплатно</strong>
+                      <span className="mt-1 block text-xs leading-5 text-slate-600">Заберите и верните технику в выбранном постамате.</span>
+                    </span>
+                  </label>
+                  <label className={`flex min-h-20 cursor-pointer items-start gap-3 rounded-xl border p-3 ${formData.deliveryMethod === 'delivery' ? 'border-blue-500 bg-blue-50' : 'border-slate-200'}`}>
+                    <input type="radio" name="deliveryMethod" value="delivery" checked={formData.deliveryMethod === 'delivery'} onChange={handleChange} />
+                    <span>
+                      <strong className="block text-sm text-slate-900">Доставка к вам и обратно</strong>
+                      <span className="mt-1 block text-xs leading-5 text-slate-600">Курьер привезёт технику и заберёт после аренды.</span>
+                    </span>
+                  </label>
+                </div>
+                {formData.deliveryMethod === 'pickup' ? (
+                  <label className="mt-4 block">
+                    <span className="text-sm font-bold text-slate-700">Где удобно забрать и вернуть *</span>
+                    <select
+                      name="officeId"
+                      value={formData.officeId || String(selectedPickupOffice?.id || '')}
+                      onChange={handleChange}
+                      required
+                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    >
+                      <option value="">{isOfficesLoading ? 'Загружаем точки...' : 'Выберите постамат'}</option>
+                      {offices.map((office) => (
+                        <option key={office.id} value={office.id}>
+                          {formatOfficeLabel(office)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label className="mt-4 block">
+                    <span className="text-sm font-bold text-slate-700">Куда доставить и откуда забрать *</span>
+                    <textarea
+                      name="deliveryAddress"
+                      value={formData.deliveryAddress}
+                      onChange={handleChange}
+                      rows={3}
+                      required
+                      placeholder="Адрес, подъезд, этаж и удобное время"
+                      className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                    />
+                    <span className="mt-2 block text-xs leading-5 text-slate-600">
+                      Ехать в офис не нужно. Доставка туда и обратно оплачивается отдельно по тарифу Яндекс Go.
+                    </span>
+                  </label>
+                )}
+              </div>
+            </fieldset>
+
+            <fieldset hidden={step !== 2} disabled={step !== 2} className="min-w-0 space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-sm font-bold text-slate-700">ФИО *</span>
+                  <input
+                    name="customerName"
+                    value={formData.customerName}
+                    onChange={handleChange}
+                    required
+                    minLength={5}
+                    autoComplete="name"
+                    placeholder="Иванов Иван"
+                    className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-bold text-slate-700">Телефон *</span>
+                  <input
+                    name="customerPhone"
+                    value={formData.customerPhone}
+                    onChange={handleChange}
+                    required
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="+7 (999) 000-00-00"
+                    className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+              </div>
+
+              <div>
+                <label className="block">
+                  <span className="text-sm font-bold text-slate-700">Как удобнее связаться</span>
+                  <select
+                    name="preferredContact"
+                    value={formData.preferredContact}
+                    onChange={handleChange}
+                    className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  >
+                    <option>Telegram</option>
+                    <option>WhatsApp</option>
+                    <option>Звонок</option>
+                    <option>SMS</option>
+                  </select>
+                </label>
+              </div>
+
+              <details className="rounded-2xl border border-slate-200 p-4">
+                <summary className="cursor-pointer text-sm font-bold text-slate-700">Добавить комментарий</summary>
+                <label className="block">
+                  <span className="sr-only">Комментарий</span>
+                  <textarea
+                    name="comment"
+                    value={formData.comment}
+                    onChange={handleChange}
+                    rows={4}
+                    placeholder="Например: нужна колонка на праздник, камера для поездки, пылесос после ремонта..."
+                    className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  />
+                </label>
+              </details>
+
+              <div className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50 p-4">
+                <p className="text-sm font-black text-blue-950">Юридические подтверждения *</p>
+                <label className="flex gap-3 text-sm text-blue-950">
+                  <input type="checkbox" name="offerAccepted" checked={formData.offerAccepted} onChange={handleChange} className="mt-1" />
+                  <span>Я ознакомился(-ась) и принимаю <Link to="/offer" target="_blank" className="font-bold underline">публичную оферту</Link>.</span>
+                </label>
+                <label className="flex gap-3 text-sm text-blue-950">
+                  <input type="checkbox" name="agreementAccepted" checked={formData.agreementAccepted} onChange={handleChange} className="mt-1" />
+                  <span>Я ознакомился(-ась) с <Link to="/rental-agreement" target="_blank" className="font-bold underline">договором аренды оборудования</Link>.</span>
+                </label>
+                <label className="flex gap-3 text-sm text-blue-950">
+                  <input type="checkbox" name="privacyAccepted" checked={formData.privacyAccepted} onChange={handleChange} className="mt-1" />
+                  <span>Я согласен(-на) на обработку персональных данных по <Link to="/privacy" target="_blank" className="font-bold underline">политике конфиденциальности</Link>.</span>
+                </label>
+                <p className="text-xs text-blue-800">
+                  После отправки заявки мы сохраним дату и технические данные подтверждения в карточке заявки.
+                </p>
+              </div>
+            </fieldset>
+
+            {stepError && <p role="alert" className="text-sm font-semibold text-red-700">{stepError}</p>}
+
+            <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-700 lg:hidden" aria-live="polite">
+              Аренда: <strong className="text-slate-950">{totalPrice > 0 ? formatPrice(totalPrice) : '—'}</strong>
+              {rentalDays > 0 && totalPrice > 0 && <span> · {rentalDays} сут.</span>}
+            </div>
+
+            <div className="flex items-center gap-3">
+              {step > 0 && (
+                <button
+                  type="button"
+                  onClick={() => goToStep(step - 1)}
+                  disabled={createBookingMutation.isPending}
+                  className="rounded-2xl border border-slate-200 px-4 py-4 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  Назад
+                </button>
               )}
+              <button
+                type="submit"
+                disabled={createBookingMutation.isPending}
+                className="min-w-0 flex-1 rounded-2xl bg-slate-950 px-4 py-4 text-base font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {step < 2 ? 'Далее' : createBookingMutation.isPending ? 'Отправляем бронь...' : 'Отправить бронь'}
+              </button>
             </div>
-
-            <label className="block">
-              <span className="text-sm font-bold text-slate-700">Комментарий</span>
-              <textarea
-                name="comment"
-                value={formData.comment}
-                onChange={handleChange}
-                rows={4}
-                placeholder="Например: нужна колонка на праздник, камера для поездки, пылесос после ремонта..."
-                className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              />
-            </label>
-
-            <div className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50 p-4">
-              <p className="text-sm font-black text-blue-950">Юридические подтверждения *</p>
-              <label className="flex gap-3 text-sm text-blue-950">
-                <input type="checkbox" name="offerAccepted" checked={formData.offerAccepted} onChange={handleChange} className="mt-1" />
-                <span>Я ознакомился(-ась) и принимаю <Link to="/offer" target="_blank" className="font-bold underline">публичную оферту</Link>.</span>
-              </label>
-              <label className="flex gap-3 text-sm text-blue-950">
-                <input type="checkbox" name="agreementAccepted" checked={formData.agreementAccepted} onChange={handleChange} className="mt-1" />
-                <span>Я ознакомился(-ась) с <Link to="/rental-agreement" target="_blank" className="font-bold underline">договором аренды оборудования</Link>.</span>
-              </label>
-              <label className="flex gap-3 text-sm text-blue-950">
-                <input type="checkbox" name="privacyAccepted" checked={formData.privacyAccepted} onChange={handleChange} className="mt-1" />
-                <span>Я согласен(-на) на обработку персональных данных по <Link to="/privacy" target="_blank" className="font-bold underline">политике конфиденциальности</Link>.</span>
-              </label>
-              <p className="text-xs text-blue-800">
-                После отправки заявки мы сохраним дату и технические данные подтверждения в карточке заявки.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={createBookingMutation.isPending}
-              className="w-full rounded-2xl bg-slate-950 px-6 py-4 text-base font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {createBookingMutation.isPending ? 'Отправляем бронь...' : 'Отправить бронь'}
-            </button>
           </form>
 
           <aside className="h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
