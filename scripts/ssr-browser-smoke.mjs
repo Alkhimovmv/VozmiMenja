@@ -144,6 +144,11 @@ const instrumentation = `<script>
     const steps = [];
     setTimeout(() => {
       setInput('endDate', '2099-12-05');
+      next();
+    }, 1750);
+    setTimeout(() => {
+      document.documentElement.dataset.bookingRejectedIso = String(stage() === '1' && Boolean(document.querySelector('form [role="alert"]')));
+      setInput('endDate', '05.12.2099');
       steps.push(stage());
       next();
     }, 1900);
@@ -437,6 +442,7 @@ async function main() {
     assert.equal(attribute(trackedArticleBooking, 'data-hydration-errors'), '[]')
     assert.equal(attribute(trackedArticleBooking, 'data-spa-path'), '/booking/success')
     assert.equal(attribute(trackedArticleBooking, 'data-booking-steps'), '1,2,1,2,3')
+    assert.equal(attribute(trackedArticleBooking, 'data-booking-rejected-iso'), 'true')
     assert.equal(bookings.length, 1)
     assert.equal(bookings[0].officeId, 2)
     assert.equal(bookings[0].deliveryMethod, 'pickup')
@@ -497,8 +503,8 @@ async function main() {
     assert.equal(attribute(estimate, 'data-spa-path'), '/booking')
     assert.equal(attribute(estimate, 'data-booking-selected'), 'test-karcher-wd5')
     assert.equal(attribute(estimate, 'data-booking-source'), 'wd5_rental_estimate')
-    assert.equal(attribute(estimate, 'data-wd5-booking-start'), '2099-12-04')
-    assert.equal(attribute(estimate, 'data-wd5-booking-end'), '2099-12-11')
+    assert.equal(attribute(estimate, 'data-wd5-booking-start'), '04.12.2099')
+    assert.equal(attribute(estimate, 'data-wd5-booking-end'), '11.12.2099')
 
     const fromGuide = await dumpDom(`${origin}/blog/kak-ubrat-stroitelnuyu-pyl-posle-remonta`)
     assert.equal(attribute(fromGuide, 'data-hydration-errors'), '[]')
