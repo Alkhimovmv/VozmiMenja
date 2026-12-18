@@ -1102,13 +1102,13 @@ function staticProductCatalog(items, heading) {
 // Таблица тарифов долгой аренды для статического HTML страницы «на месяц».
 function monthlyPriceTable(remoteData) {
   const rows = [...remoteData.equipmentBySlug.values()]
-    .map((item) => ({ item, oneDay: getOneDayPrice(item), longTerm: getLongTermDailyPrice(item) }))
+    .map((item) => ({ item, oneDay: getOneDayPrice(item), longTerm: getLongTermDailyPrice(item), weekendDay: Number(normalizePricing(item.pricing).weekendDay) || 0 }))
     .filter((row) => row.longTerm)
   if (!rows.length) return ''
-  const body = rows.map(({ item, oneDay, longTerm }) => (
-    `<tr><td><a href="${escapeHtml(equipmentRoute(item))}">${escapeHtml(item.name)}</a></td><td>${escapeHtml(formatPrice(oneDay))} ₽ за ${getOneDayDuration(item)}</td><td>${escapeHtml(formatPrice(longTerm.dailyPrice))} ₽ за сутки при аренде от ${longTerm.days} суток</td></tr>`
+  const body = rows.map(({ item, oneDay, longTerm, weekendDay }) => (
+    `<tr><td><a href="${escapeHtml(equipmentRoute(item))}">${escapeHtml(item.name)}</a></td><td>${escapeHtml(formatPrice(oneDay))} ₽ за ${getOneDayDuration(item)}</td><td>${escapeHtml(formatPrice(longTerm.dailyPrice))} ₽ за сутки при аренде от ${longTerm.days} суток${weekendDay > 0 ? ` (пн–чт)<br>${escapeHtml(formatPrice(weekendDay))} ₽ за сутки (пт–вс)` : ''}</td></tr>`
   )).join('')
-  return `<h2>Сколько стоит аренда на месяц</h2><p>В таблице указаны базовые тарифы. Итог зависит от дат аренды.</p><table><thead><tr><th>Модель</th><th>1 сутки</th><th>Долгая аренда, за сутки</th></tr></thead><tbody>${body}</tbody></table>`
+  return `<h2>Сколько стоит аренда на месяц</h2><p>Если у модели есть отдельная ставка пт–вс, она действует и при аренде на месяц. Итог по выбранным датам покажет форма брони.</p><table><thead><tr><th>Модель</th><th>1 сутки</th><th>Долгая аренда, за сутки</th></tr></thead><tbody>${body}</tbody></table>`
 }
 
 function faqSection(items) {
@@ -1399,6 +1399,7 @@ function buildProductBody(item, remoteData) {
 
   const price = getOneDayPrice(item)
   const longTerm = getLongTermDailyPrice(item)
+  const hasWeekendPrice = Number(normalizePricing(item.pricing).weekendDay) > 0
   const rows = pricingRows(item)
   const specs = item.specifications && typeof item.specifications === 'object'
     ? Object.entries(item.specifications).filter(([, value]) => value).slice(0, 8)
@@ -1417,11 +1418,16 @@ function buildProductBody(item, remoteData) {
     productMainImageHtml(item),
     selectedModel ? `<p>${escapeHtml(selectedModel.fit)}</p>` : '',
     price > 0 ? `<p data-rental-one-day>Аренда на ${getOneDayDuration(item)} — <strong>${escapeHtml(formatPrice(price))} ₽</strong></p>` : '',
-    longTerm ? `<p data-rental-long-term><strong>${escapeHtml(formatPrice(longTerm.dailyPrice))} ₽</strong> за сутки при аренде от ${longTerm.days} суток</p>` : '',
-    longTerm && Number(normalizePricing(item.pricing).weekendDay) > 0 ? '<p>Итог зависит от дат аренды.</p>' : '',
+    longTerm ? `<p data-rental-long-term><strong>${escapeHtml(formatPrice(longTerm.dailyPrice))} ₽</strong> за сутки${hasWeekendPrice ? ' (пн–чт)' : ''} при аренде от ${longTerm.days} суток</p>` : '',
+    hasWeekendPrice ? '<p>С пятницы по воскресенье действует отдельная ставка, в том числе при долгой аренде. Итог по выбранным датам покажет форма брони.</p>' : '',
     longTerm ? '<p><a href="/arenda-tehniki-na-mesyac-moskva">Все тарифы на долгий срок</a></p>' : '',
     `<p>${escapeHtml(item.description || 'Проверенное оборудование для аренды в Москве.')}</p>`,
-    rows.length ? `<h2>Тарифы аренды</h2><ul>${rows.map((row) => `<li>${escapeHtml(row.key === 'day1' ? getOneDayDuration(item) : row.label)} — ${escapeHtml(formatPrice(row.value))} ₽${escapeHtml(row.suffix)}</li>`).join('')}</ul>` : '',
+    rows.length ? `<h2>Тарифы аренды</h2><ul>${rows.map((row) => {
+      const label = row.key === 'day1' ? getOneDayDuration(item) : row.label
+      const isWeekdayPackage = hasWeekendPrice && row.isPackage
+      const amount = isWeekdayPackage ? `≈ ${formatPrice(Math.round(row.effectiveDailyPrice))} ₽/сут` : `${formatPrice(row.value)} ₽${row.suffix}`
+      return `<li>${escapeHtml(label)}${hasWeekendPrice && row.days > 1 ? ' (пн–чт)' : ''} — ${escapeHtml(amount)}</li>`
+    }).join('')}</ul>` : '',
     specs.length ? `<h2>Характеристики</h2><dl>${specs.map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>` : '',
     selectedModel ? `<h2>Что проверить перед арендой</h2><ul>${selectedModel.beforeBooking.map((note) => `<li>${escapeHtml(note)}</li>`).join('')}</ul>` : '',
     faqSection(faq),

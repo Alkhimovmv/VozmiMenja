@@ -32,11 +32,13 @@ export default function MonthlyRentalPage() {
     .map((equipment) => {
       const oneDay = getOneDayPrice(equipment.pricing, equipment.pricePerDay)
       const longTerm = getLongTermDailyPrice(equipment.pricing, equipment.pricePerDay)
+      const weekendDay = Number(equipment.pricing?.weekendDay) || 0
       return {
         equipment,
         oneDay,
         longTerm,
-        monthTotal: getPeriodPrice(equipment.pricing, 30, equipment.pricePerDay),
+        weekendDay,
+        monthTotal: weekendDay > 0 ? null : getPeriodPrice(equipment.pricing, 30, equipment.pricePerDay),
         bookingHref: `/booking?equipment=${encodeURIComponent(equipment.slug || equipment.id)}&utm_source=site&utm_medium=landing&utm_campaign=monthly-rental`,
       }
     })
@@ -104,7 +106,7 @@ export default function MonthlyRentalPage() {
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-[#2563EB]">Тарифы</p>
           <h2 className="text-3xl font-extrabold text-gray-900">Сколько стоит аренда на месяц</h2>
           <p className="mt-3 text-sm leading-relaxed text-gray-500">
-            В таблице указаны базовые тарифы. Итог зависит от дат аренды. Наличие на выбранные даты подтвердит менеджер.
+            Если у модели есть отдельная ставка пт–вс, она действует и при аренде на месяц. Итог по выбранным датам покажет форма брони.
           </p>
         </div>
 
@@ -115,7 +117,7 @@ export default function MonthlyRentalPage() {
                 <th scope="col" className="px-4 py-3">Модель</th>
                 <th scope="col" className="px-4 py-3">1 сутки</th>
                 <th scope="col" className="px-4 py-3">Долгая аренда, за сутки</th>
-                <th scope="col" className="px-4 py-3">Итого за 30 суток</th>
+                <th scope="col" className="px-4 py-3">Стоимость за 30 суток</th>
                 <th scope="col" className="px-4 py-3"><span className="sr-only">Бронь</span></th>
               </tr>
             </thead>
@@ -123,26 +125,27 @@ export default function MonthlyRentalPage() {
               {isLoading && (
                 <tr><td colSpan={5} className="px-4 py-6 text-center text-gray-500">Загружаем актуальные тарифы…</td></tr>
               )}
-              {rows.map(({ equipment, oneDay, longTerm, monthTotal, bookingHref }) => (
+              {rows.map(({ equipment, oneDay, longTerm, weekendDay, monthTotal, bookingHref }) => (
                 <tr key={equipment.id}>
                   <td className="px-4 py-3">
                     <Link to={equipmentPath(equipment)} className="font-semibold text-gray-900 hover:text-[#2563EB]">{equipment.name}</Link>
                     <div className="text-xs text-gray-500">{equipment.category}</div>
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {formatPrice(oneDay)} за 1 сутки{Number(equipment.pricing?.weekendDay) > 0 ? ' (пн–чт)' : ''}
+                    {formatPrice(oneDay)} за 1 сутки{weekendDay > 0 ? ' (пн–чт)' : ''}
                   </td>
                   <td className="px-4 py-3 font-bold text-[#2563EB]">
-                    {longTerm && `${formatPrice(longTerm.dailyPrice)} за сутки при аренде от ${longTerm.days} суток`}
+                    {longTerm && `${formatPrice(longTerm.dailyPrice)} за сутки при аренде от ${longTerm.days} суток${weekendDay > 0 ? ' (пн–чт)' : ''}`}
+                    {weekendDay > 0 && <div className="mt-1 text-xs font-normal text-gray-600">{formatPrice(weekendDay)} за сутки (пт–вс)</div>}
                   </td>
-                  <td className="px-4 py-3 font-semibold text-gray-900">{formatPrice(monthTotal)}</td>
+                  <td className="px-4 py-3 font-semibold text-gray-900">{monthTotal === null ? 'По датам брони' : formatPrice(monthTotal)}</td>
                   <td className="px-4 py-3 text-right">
                     <Link
                       to={bookingHref}
                       onClick={() => trackEvent('booking_cta_click', { source: 'monthly_rental_table', equipment_id: equipment.id })}
                       className="inline-flex rounded-xl bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                     >
-                      Забронировать
+                      Выбрать даты
                     </Link>
                   </td>
                 </tr>

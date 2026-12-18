@@ -356,7 +356,14 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   const monthlyPuzziRow = monthlyHtml.match(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*?href="\/equipment\/karcher-puzzi-8-1"[\s\S]*?<\/tr>/)?.[0]
   assert.ok(monthlyPuzziRow, 'long-term rates must link to the model')
   assert.match(textContent(monthlyPuzziRow), /1 800 ₽ за 1 сутки \(пн–чт\)/)
-  assert.match(textContent(monthlyPuzziRow), /800 ₽ за сутки при аренде от 30 суток/)
+  assert.match(textContent(monthlyPuzziRow), /800 ₽ за сутки при аренде от 30 суток \(пн–чт\)/)
+  assert.match(textContent(monthlyPuzziRow), /2 200 ₽ за сутки \(пт–вс\)/)
+  assert.match(textContent(monthlyPuzziRow), /По датам брони/)
+  assert.doesNotMatch(textContent(monthlyPuzziRow), /24 000 ₽/)
+  assert.match(monthlyPuzziRow, /href="\/booking\?equipment=karcher-puzzi-8-1&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=monthly-rental"/)
+  assert.match(textContent(monthlyPuzziRow), /Выбрать даты/)
+  assert.match(textContent(productHtml), /С пятницы по воскресенье действует отдельная ставка/)
+  assert.doesNotMatch(textContent(productHtml), /7 суток — 8 000 ₽/)
   for (const { path, heading, models } of categories) {
     const categoryPage = await fetch(`${origin}${path}`)
     const html = await categoryPage.text()
@@ -381,7 +388,7 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
       const daily = productPageHtml.match(/<p[^>]*data-rental-one-day[^>]*>[\s\S]*?<\/p>/)?.[0]
       const longTerm = productPageHtml.match(/<p[^>]*data-rental-long-term[^>]*>[\s\S]*?<\/p>/)?.[0]
       assert.equal(textContent(daily || ''), 'Аренда на 1 сутки (пн–чт) — 1 800 ₽')
-      assert.equal(textContent(longTerm || ''), '800 ₽ за сутки при аренде от 30 суток')
+      assert.equal(textContent(longTerm || ''), '800 ₽ за сутки (пн–чт) при аренде от 30 суток')
       assert.ok(productPageHtml.indexOf(daily) < productPageHtml.indexOf(longTerm), `${name} daily rate appears first`)
       assert.doesNotMatch(longTerm, /<a\b/)
       assert.match(textContent(productPageHtml), /1 сутки \(пт–вс\) 2 200 ₽/)
