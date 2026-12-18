@@ -360,7 +360,8 @@ test('built runtime returns SEO-complete HTML, safe state and failure status', a
   assert.match(textContent(monthlyPuzziRow), /2 200 ₽ за сутки \(пт–вс\)/)
   assert.match(textContent(monthlyPuzziRow), /По датам брони/)
   assert.doesNotMatch(textContent(monthlyPuzziRow), /24 000 ₽/)
-  assert.match(monthlyPuzziRow, /rentalDays=30/)
+  assert.match(monthlyPuzziRow, /href="\/booking\?equipment=karcher-puzzi-8-1&amp;utm_source=site&amp;utm_medium=landing&amp;utm_campaign=monthly-rental"/)
+  assert.match(textContent(monthlyPuzziRow), /Выбрать даты/)
   assert.match(textContent(productHtml), /С пятницы по воскресенье действует отдельная ставка/)
   assert.doesNotMatch(textContent(productHtml), /7 суток — 8 000 ₽/)
   for (const { path, heading, models } of categories) {

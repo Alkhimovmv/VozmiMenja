@@ -39,7 +39,7 @@ export default function MonthlyRentalPage() {
         longTerm,
         weekendDay,
         monthTotal: weekendDay > 0 ? null : getPeriodPrice(equipment.pricing, 30, equipment.pricePerDay),
-        bookingHref: `/booking?equipment=${encodeURIComponent(equipment.slug || equipment.id)}&rentalDays=30&utm_source=site&utm_medium=landing&utm_campaign=monthly-rental`,
+        bookingHref: `/booking?equipment=${encodeURIComponent(equipment.slug || equipment.id)}&utm_source=site&utm_medium=landing&utm_campaign=monthly-rental`,
       }
     })
     .filter((row) => row.longTerm !== null), [data?.data])
@@ -145,7 +145,7 @@ export default function MonthlyRentalPage() {
                       onClick={() => trackEvent('booking_cta_click', { source: 'monthly_rental_table', equipment_id: equipment.id })}
                       className="inline-flex rounded-xl bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                     >
-                      Забронировать
+                      Выбрать даты
                     </Link>
                   </td>
                 </tr>
