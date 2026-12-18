@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { format, parseISO } from 'date-fns'
+import { ru } from 'date-fns/locale'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
 import SEO from '../components/SEO'
 import { useCreateBooking, useEquipment, usePublicOffices } from '../hooks/useEquipment'
 import { calculateBillableRentalDays } from '../utils/pricing'
@@ -28,6 +32,47 @@ const BOOKING_STEPS = [
   { title: 'Получение', hint: 'Выберите удобный постамат или укажите адрес доставки.' },
   { title: 'Контакты', hint: 'По этим контактам менеджер подтвердит заявку.' },
 ] as const
+
+const BOOKING_DATE_FORMAT = 'dd.MM.yyyy'
+
+const displayBookingDate = (value: string) => value ? format(parseISO(value), BOOKING_DATE_FORMAT) : ''
+
+function BookingDateField({ name, label, value, min, onChange }: {
+  name: 'startDate' | 'endDate'
+  label: string
+  value: string
+  min: string
+  onChange: (value: string) => void
+}) {
+  const id = `booking-${name}`
+  const [typedValue, setTypedValue] = useState<string | null>(null)
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="text-sm font-bold text-slate-700">{label} *</label>
+      <DatePicker
+        id={id}
+        name={name}
+        selected={value ? parseISO(value) : null}
+        minDate={parseISO(min)}
+        value={typedValue ?? displayBookingDate(value)}
+        onChangeRaw={(event) => {
+          if (event?.target instanceof HTMLInputElement) setTypedValue(event.target.value)
+        }}
+        onChange={(date) => {
+          setTypedValue(null)
+          onChange(date ? format(date, 'yyyy-MM-dd') : '')
+        }}
+        dateFormat={BOOKING_DATE_FORMAT}
+        locale={ru}
+        strictParsing
+        required
+        placeholderText="ДД.ММ.ГГГГ"
+        wrapperClassName="w-full"
+        className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+      />
+    </div>
+  )
+}
 
 const LEGAL_TERMS_VERSION = 'offer-2026-05-09_agreement-2026-05-09_privacy-current'
 
@@ -220,17 +265,15 @@ export default function SelfServiceBookingPage() {
     trackBookingFunnelStage('equipment_selected', { equipmentId: equipmentIds[0] })
   }, [equipment, searchParams])
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const updateField = (name: string, value: string | boolean) => {
     setStepError('')
-    const { name, value, type } = event.target
-    const checked = type === 'checkbox' ? (event.target as HTMLInputElement).checked : undefined
 
     if (!formStartedTracked.current) {
       formStartedTracked.current = true
       trackBookingFunnelStage('form_started')
     }
 
-    if (bookingJourney && (name === 'startDate' || name === 'endDate' || name === 'startTime' || name === 'endTime')) {
+    if (typeof value === 'string' && bookingJourney && (name === 'startDate' || name === 'endDate' || name === 'startTime' || name === 'endTime')) {
       const dates = { ...formData, [name]: value }
       if (dates.startDate >= today && calculateBillableRentalDays(
         dates.startDate, dates.endDate, dates.startTime, dates.endTime,
@@ -241,12 +284,13 @@ export default function SelfServiceBookingPage() {
 
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox'
-        ? checked
-        : name === 'customerPhone'
-        ? formatPhoneNumber(value)
-        : value,
+      [name]: name === 'customerPhone' && typeof value === 'string' ? formatPhoneNumber(value) : value,
     }))
+  }
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = event.target
+    updateField(name, type === 'checkbox' ? (event.target as HTMLInputElement).checked : value)
   }
 
   const addEquipment = (equipmentId: string) => {
@@ -284,7 +328,7 @@ export default function SelfServiceBookingPage() {
     }))
   }
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (createBookingMutation.isPending) return
@@ -297,6 +341,17 @@ export default function SelfServiceBookingPage() {
     if (selectedEquipmentItems.length === 0) {
       showError(0, 'Выберите хотя бы одну позицию')
       return
+    }
+    if (step === 0) {
+      // The calendar retains the last valid selection while an invalid date is being typed.
+      const fields = event.currentTarget.elements
+      if ((['startDate', 'endDate'] as const).some((name) =>
+        (fields.namedItem(name) as HTMLInputElement | null)?.value
+          !== displayBookingDate(formData[name]),
+      )) {
+        showError(0, 'Укажите даты в формате ДД.ММ.ГГГГ')
+        return
+      }
     }
     if (formData.startDate < today || rentalDays === 0) {
       showError(0, 'Проверьте даты и время аренды: возврат должен быть позже получения')
@@ -513,32 +568,10 @@ export default function SelfServiceBookingPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block">
-                  <span className="text-sm font-bold text-slate-700">Дата начала *</span>
-                  <input
-                    type="date"
-                    name="startDate"
-                    aria-label="Дата начала"
-                    value={formData.startDate}
-                    min={today}
-                    onChange={handleChange}
-                    required
-                    className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                  />
-                </label>
-                <label className="block">
-                  <span className="text-sm font-bold text-slate-700">Дата возврата *</span>
-                  <input
-                    type="date"
-                    name="endDate"
-                    aria-label="Дата возврата"
-                    value={formData.endDate}
-                    min={formData.startDate || today}
-                    onChange={handleChange}
-                    required
-                    className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                  />
-                </label>
+                <BookingDateField name="startDate" label="Дата начала" value={formData.startDate} min={today}
+                  onChange={(date) => updateField('startDate', date)} />
+                <BookingDateField name="endDate" label="Дата возврата" value={formData.endDate} min={formData.startDate || today}
+                  onChange={(date) => updateField('endDate', date)} />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
