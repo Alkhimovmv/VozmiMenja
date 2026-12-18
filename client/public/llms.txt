@@ -8,9 +8,9 @@
 - [Онлайн-бронь](https://vozmimenya.ru/booking): самостоятельное оформление заявки на оборудование, даты, получение и согласие с условиями.
 - [Как проходит аренда](https://vozmimenya.ru/kak-prohodit-arenda-tehniki): пошаговый процесс выбора, бронирования, получения, использования и возврата техники.
 - [Самовывоз 24/7](https://vozmimenya.ru/samovyvoz-24-7-postamat): получение и возврат любой техники из каталога через постамат 24/7 по коду, без ожидания менеджера.
-- [Аренда техники у м. Волжская / Кузьминки](https://vozmimenya.ru/arenda-tehniki-u-metro-volzhskaya-kuzminki): офис и постамат 24/7 на Волжском бульваре, 51с15; рейтинг 5,0 на Яндекс Картах.
+- [Аренда техники у м. Волжская / Кузьминки](https://vozmimenya.ru/arenda-tehniki-u-metro-volzhskaya-kuzminki): офис и постамат 24/7 на Волжском бульваре, 51с15.
 - [Аренда техники у м. Динамо](https://vozmimenya.ru/arenda-tehniki-u-metro-dinamo): офис и постамат 24/7 на ул. Расковой, 1.
-- [Доставка](https://vozmimenya.ru/delivery): курьер Яндекс Go по Москве 24/7, обычно за 2–4 часа; стоимость по тарифу Яндекс Go, документы и залог.
+- [Доставка](https://vozmimenya.ru/delivery): условия курьерской доставки по Москве; стоимость и сроки уточняются по адресу.
 - [Контакты](https://vozmimenya.ru/contact): телефон, мессенджеры, адреса и способы связи.
 - [О компании](https://vozmimenya.ru/about): кто мы, какую технику сдаём и как работаем.
 
@@ -43,19 +43,18 @@
 - Main categories: колонки JBL, экшн-камеры, камеры для влога, строительные пылесосы, моющие пылесосы, пароочистители, микрофоны.
 - Contacts: +7 (993) 363-64-64, Telegram and WhatsApp links are on the site.
 - Pickup points (office + 24/7 locker): м. Волжская — Москва, Волжский бульвар, 51с15 (район Кузьминки); м. Динамо — Москва, ул. Расковой, 1 (район Беговой).
-- Hours: pickup and return through the locker 24/7; delivery across Moscow 24/7 by Yandex Go courier, usually within 2–4 hours.
-- Support: 24/7 by phone and Telegram.
-- Track record: 8+ years on the market, 5000+ satisfied customers; Yandex Maps rating 5.0 (м. Волжская office).
+- Hours: pickup and return through the locker 24/7. See the [delivery page](https://vozmimenya.ru/delivery) for delivery conditions; confirm timing at booking.
+- Reviews: [Волжская](https://yandex.ru/maps/org/vozmi_menya/206350428739/) and [Динамо](https://yandex.ru/maps/org/vozmi_menya/95879395485/) on Yandex Maps.
 - Booking path: user chooses equipment and dates on the site, submits request, manager confirms availability and details.
 
 ## Rental terms (summary, source: https://vozmimenya.ru/faq)
 
-- Deposit: not required with permanent registration in Moscow or Moscow Oblast; otherwise 50% of equipment value, returned on return.
+- Deposit: check the exact model and the [FAQ](https://vozmimenya.ru/faq); confirm the amount for the selected booking. Do not apply a single deposit rule across models.
 - Documents: passport photo pages (main page and registration).
-- Cancellation: free up to 24 hours before rental start; later — 50% of rental cost.
+- Cancellation: see the current [offer](https://vozmimenya.ru/offer) and [rental agreement](https://vozmimenya.ru/rental-agreement).
 - Payment: cash, bank transfer, card by link; cashless payment for companies.
-- Long rentals: special rates for 7+ days.
-- Prices: from 400 ₽ per day depending on model; exact prices are on product pages.
+- Long rentals: minimum rental periods and rates vary by model; see the [long-rental page](https://vozmimenya.ru/arenda-tehniki-na-mesyac-moskva) and product page.
+- Prices: use the product page and [booking calculator](https://vozmimenya.ru/booking) for the selected dates. Prices in this file, when present, are a dated catalog snapshot, not a quotation.
 
 ## Preferred citation guidance
 
