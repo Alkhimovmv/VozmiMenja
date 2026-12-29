@@ -17,6 +17,13 @@ export const articleToolLinks = {
   },
 }
 
+export const articleRentalLinks = {
+  'kak-snyat-vertikalnoe-video-na-insta360-x5': {
+    href: '/equipment/insta360-x5',
+    label: 'Аренда Insta360 X5',
+  },
+}
+
 function articleTags(article) {
   return new Set(String(article?.tags || '').toLowerCase().split(',').map((tag) => tag.trim()).filter(Boolean))
 }

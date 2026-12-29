@@ -11,7 +11,7 @@ import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../lib/utils'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/contactLinks'
 import { extractArticleBookingLinks } from '../lib/blogBookingCta'
 import { articleBookingSource, withBookingJourney } from '../lib/bookingJourney.js'
-import { articleToolLinks, pickRelatedArticles } from '../lib/relatedArticles'
+import { articleRentalLinks, articleToolLinks, pickRelatedArticles } from '../lib/relatedArticles'
 import NotFoundPage from './NotFoundPage'
 
 const rentalCtas = {
@@ -172,6 +172,7 @@ export default function BlogArticlePage() {
   const bookingLinks = extractArticleBookingLinks(article.content)
   const bookingSource = articleBookingSource(article.slug)
   const toolLink = articleToolLinks[article.slug]
+  const rentalLink = articleRentalLinks[article.slug]
   const faqStructuredData = faqItems.length > 0
     ? {
         '@context': 'https://schema.org',
@@ -255,13 +256,23 @@ export default function BlogArticlePage() {
             </Link>
           )}
 
-          {bookingLinks.length > 0 ? (
+          {rentalLink || bookingLinks.length > 0 ? (
             <div className="mb-8 flex flex-col gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-gray-900">Оборудование из статьи</div>
-                <div className="text-xs text-gray-500">В форме уже будет выбрана нужная техника</div>
+                {bookingLinks.length > 0 && (
+                  <div className="text-xs text-gray-500">В форме уже будет выбрана нужная техника</div>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
+                {rentalLink && (
+                  <Link
+                    to={rentalLink.href}
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#1D4ED8]"
+                  >
+                    {rentalLink.label}
+                  </Link>
+                )}
                 {bookingLinks.map((bookingLink) => (
                   <Link
                     key={bookingLink.href}
@@ -271,7 +282,9 @@ export default function BlogArticlePage() {
                       equipment: bookingLink.equipment,
                       article_slug: article.slug,
                     })}
-                    className="inline-flex items-center justify-center rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                    className={rentalLink
+                      ? "inline-flex min-h-11 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-blue-100"
+                      : "inline-flex items-center justify-center rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"}
                   >
                     {bookingLink.label}
                   </Link>

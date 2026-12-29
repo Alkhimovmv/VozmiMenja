@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { articleCategoryHubs, articleToolLinks, pickRelatedArticles, RELATED_ARTICLES_LIMIT } from '../src/lib/relatedArticles.js'
+import { articleCategoryHubs, articleRentalLinks, articleToolLinks, pickRelatedArticles, RELATED_ARTICLES_LIMIT } from '../src/lib/relatedArticles.js'
 import { micromark } from 'micromark'
 import { articleBookingSource, karaokePage, karaokeSource, partyKaraokeSource, withBookingJourney } from '../src/lib/bookingJourney.js'
 import { gfm, gfmHtml } from 'micromark-extension-gfm'
@@ -1479,11 +1479,13 @@ function buildArticleBody(article, remoteData) {
   const hub = articleCategoryHubs.find((item) => item.match.test(article.category || ''))
   const related = relatedArticleLinks(article, remoteData)
   const toolLink = articleToolLinks[article.slug]
+  const rentalLink = articleRentalLinks[article.slug]
   // Лид (excerpt) уже выводит pageShell под H1, поэтому здесь его не повторяем.
   const sections = [
     articleByline(article),
     articleCoverHtml(article),
     toolLink ? linkList([toolLink]) : '',
+    rentalLink ? linkList([rentalLink]) : '',
     `<article data-static-article="true">${articleMarkdownToHtml(article.content, articleBookingSource(article.slug))}</article>`,
     `<h2>Взять технику в аренду</h2>${linkList([
       ...(hub ? [hub] : []),
