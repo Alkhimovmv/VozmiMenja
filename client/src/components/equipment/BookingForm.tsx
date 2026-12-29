@@ -5,7 +5,7 @@ import type { Equipment } from '../../types'
 import { useCreateBooking, usePublicOffices } from '../../hooks/useEquipment'
 import { X, Calendar, User, Phone, MessageSquare, ChevronRight } from 'lucide-react'
 import { getImageUrl } from '../../lib/utils'
-import { trackEvent } from '../../lib/analytics'
+import { trackEvent, trackInsta360X5BookingSubmit } from '../../lib/analytics'
 import { getApiErrorMessage } from '../../lib/apiError'
 import { getLeadContext, getTelegramUrl, getWhatsAppUrl } from '../../lib/contactLinks'
 import { getCommentPlaceholder, getScenarioPresets } from '../../lib/bookingFormGuidance'
@@ -196,6 +196,7 @@ export default function BookingForm({ equipment, onClose }: BookingFormProps) {
         utm_content: leadContext.utmContent,
         scenario: leadContext.scenario,
       })
+      trackInsta360X5BookingSubmit([equipment])
       toast.success('Заявка на бронь отправлена')
       onClose()
       navigate(`/booking/success${response.data?.id ? `?ids=${response.data.id}` : ''}`, {

@@ -21,6 +21,7 @@ export const articleRentalLinks = {
   'kak-snyat-vertikalnoe-video-na-insta360-x5': {
     href: '/equipment/insta360-x5',
     label: 'Аренда Insta360 X5',
+    goal: 'vm_insta360_x5_article_rental_click',
   },
 }
 

@@ -268,6 +268,7 @@ export default function BlogArticlePage() {
                 {rentalLink && (
                   <Link
                     to={rentalLink.href}
+                    onClick={() => trackEvent(rentalLink.goal)}
                     className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#1D4ED8]"
                   >
                     {rentalLink.label}

@@ -91,6 +91,12 @@ export function trackBookingJourney(source: string | undefined, stage: 'opened' 
   }
 }
 
+export function trackInsta360X5BookingSubmit(equipment: readonly { slug?: string }[]) {
+  if (equipment.some((item) => item.slug === 'insta360-x5')) {
+    trackEvent('vm_insta360_x5_booking_submitted')
+  }
+}
+
 export function trackEvent(eventName: string, params: AnalyticsParams = {}) {
   window.dataLayer?.push({ event: eventName, ...params })
   window.gtag?.('event', eventName, params)
