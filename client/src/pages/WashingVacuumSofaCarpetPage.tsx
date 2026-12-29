@@ -115,8 +115,7 @@ function handleTelegramClick(source: string) {
 }
 
 export default function WashingVacuumSofaCarpetPage() {
-  const pageTitle = seoMeta['/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva'].title
-  const pageDescription = seoMeta['/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva'].description
+  const { title: pageTitle, description: pageDescription, h1: pageHeading } = seoMeta['/arenda-moyushchego-pylesosa-dlya-divana-kovra-moskva']
   const leadContext = getLeadContext(pageUrl)
   const puzziBookingLinks = buildAttributedBookingLinks(puzziBookingItems, 'puzzi-cleaning', leadContext)
   const getPuzziBookingHref = (equipment: PuzziBookingEquipment) => (
@@ -166,12 +165,12 @@ export default function WashingVacuumSofaCarpetPage() {
                 Сценарий: химчистка дома
               </p>
               <h1 className="mb-5 max-w-3xl text-4xl font-extrabold leading-tight text-white md:text-6xl">
-                Аренда моющего пылесоса для дивана и ковра в Москве
+                {pageHeading}
               </h1>
               <p className="mb-8 max-w-2xl text-lg leading-8 text-emerald-50/85">
                 Если диван, ковер или матрас нужно освежить один раз, аренда Puzzi обычно практичнее покупки. Напишите, что чистите и на какие даты — поможем выбрать модель без лишнего запаса.
               </p>
-              <HeroPriceCta slugs={['karcher-puzzi-8-1', 'karcher-puzzi-10-1']} bookingHref="/booking?equipment=karcher-puzzi-8-1" source="landing_washing_vacuum_hero" />
+              <HeroPriceCta slugs={['karcher-puzzi-8-1', 'karcher-puzzi-10-1']} bookingHref={getPuzziBookingHref('karcher-puzzi-8-1')} source="landing_washing_vacuum_hero" />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
                   to={getPuzziBookingHref('karcher-puzzi-8-1')}
