@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { ArrowRight, CheckCircle2, Clock, HelpCircle, MessageCircle, Sofa, Sparkles, SprayCan, Truck } from 'lucide-react'
-import { trackEvent, trackRentalModelDatesClick } from '../lib/analytics'
+import { trackEvent } from '../lib/analytics'
 import { getTelegramUrl } from '../lib/contactLinks'
 import { buildAttributedBookingHref, buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import ScenarioRentalInfo from '../components/ui/ScenarioRentalInfo'
@@ -297,10 +297,7 @@ export default function WashingVacuumSofaCarpetPage() {
                   <p className="mt-2 text-sm leading-6 text-slate-600">{model.fit}</p>
                   <Link
                     to={getPuzziBookingHref(equipment)}
-                    onClick={() => {
-                      trackRentalModelDatesClick(equipment)
-                      trackEvent('booking_cta_click', { source: 'washing_vacuum_car', equipment })
-                    }}
+                    onClick={() => trackEvent('booking_cta_click', { source: 'washing_vacuum_car', equipment })}
                     aria-label={`Выбрать даты для ${model.label}`}
                     className="mt-2 inline-flex min-h-10 items-center text-sm font-bold text-[#1D4ED8] hover:underline"
                   >

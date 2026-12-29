@@ -99,8 +99,8 @@ const rentalGoalModels = new Map([
   ['karcher-puzzi-10-1', 'puzzi_10_1'],
 ])
 
-export function trackRentalModelDatesClick(slug: string) {
-  const model = rentalGoalModels.get(slug)
+export function trackRentalModelDatesClick(slug: string | null | undefined) {
+  const model = slug && rentalGoalModels.get(slug)
   if (model) trackEvent(`vm_${model}_dates_click`)
 }
 

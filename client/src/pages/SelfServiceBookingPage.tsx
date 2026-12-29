@@ -8,7 +8,7 @@ import 'react-datepicker/dist/react-datepicker.css'
 import SEO from '../components/SEO'
 import { useCreateBooking, useEquipment, usePublicOffices } from '../hooks/useEquipment'
 import { calculateBillableRentalDays } from '../utils/pricing'
-import { trackBookingFunnelStage, trackBookingJourney, trackEvent, trackRentalModelBookingSubmit } from '../lib/analytics'
+import { trackBookingFunnelStage, trackBookingJourney, trackEvent, trackRentalModelBookingSubmit, trackRentalModelDatesClick } from '../lib/analytics'
 import { resolveBookingJourney } from '../lib/bookingJourney.js'
 import { getApiErrorMessage } from '../lib/apiError'
 import { getLeadContext } from '../lib/contactLinks'
@@ -304,6 +304,9 @@ export default function SelfServiceBookingPage() {
         : [...prev.equipmentIds, equipmentId],
       nextEquipmentId: '',
     }))
+    if (!formData.equipmentIds.includes(equipmentId)) {
+      trackRentalModelDatesClick(equipment.find((item) => item.id === equipmentId)?.slug)
+    }
     trackBookingFunnelStage('equipment_selected', { equipmentId })
   }
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Equipment } from '../../types'
 import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../../lib/utils'
-import { trackEvent } from '../../lib/analytics'
+import { trackEvent, trackRentalModelDatesClick } from '../../lib/analytics'
 import BookingForm from './BookingForm'
 import { equipmentPath } from '../../lib/equipmentUrls'
 
@@ -24,6 +24,7 @@ export default function EquipmentCard({ equipment, priority = false }: Equipment
     new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 0 }).format(price)
 
   const openBooking = (source: string) => {
+    trackRentalModelDatesClick(equipment.slug)
     trackEvent('booking_open', { equipment_id: equipment.id, equipment_name: equipment.name, source })
     setShowBookingForm(true)
   }

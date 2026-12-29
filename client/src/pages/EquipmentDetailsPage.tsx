@@ -10,7 +10,7 @@ import { ArrowLeft, Check, ChevronRight, Clock } from 'lucide-react'
 import { fetchPriorityAttr, getImageSrcSet, getImageUrl } from '../lib/utils'
 import productScenarios from '../content/productScenarios.json'
 import { getCatalogSelectionModel } from '../content/catalogSelection'
-import { trackBookingFunnelStage, trackEvent } from '../lib/analytics'
+import { trackBookingFunnelStage, trackEvent, trackRentalModelDatesClick } from '../lib/analytics'
 import { getLongTermDailyPrice, getOneDayPrice, getPricingRows, getPeriodPrice } from '../utils/pricing'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl, getWhatsAppUrl } from '../lib/contactLinks'
 import { equipmentPath } from '../lib/equipmentUrls'
@@ -963,6 +963,7 @@ export default function EquipmentDetailsPage() {
               {/* Book button */}
               <button
                 onClick={() => {
+                  trackRentalModelDatesClick(equipment.slug)
                   trackEvent('booking_open', { equipment_id: equipment.id, equipment_name: equipment.name, source: 'equipment_page' })
                   setShowBookingForm(true)
                 }}
@@ -1264,6 +1265,7 @@ export default function EquipmentDetailsPage() {
           <button
             type="button"
             onClick={() => {
+              trackRentalModelDatesClick(equipment.slug)
               trackEvent('booking_open', { equipment_id: equipment.id, equipment_name: equipment.name, source: 'equipment_sticky_bar' })
               setShowBookingForm(true)
             }}

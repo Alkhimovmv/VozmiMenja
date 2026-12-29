@@ -1,5 +1,6 @@
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { useEffect, lazy, Suspense } from 'react'
+import { useRentalModelBookingLinks } from './hooks/useRentalModelBookingLinks'
 import { Toaster } from 'react-hot-toast'
 import Layout from './components/layout/Layout'
 import FloatingActions from './components/FloatingActions'
@@ -94,6 +95,7 @@ function App() {
   const location = useLocation()
   const isAdminRoute = location.pathname.startsWith('/admin')
   const isEquipmentRoute = location.pathname.startsWith('/equipment/')
+  useRentalModelBookingLinks(!isAdminRoute)
 
   return (
     <>
