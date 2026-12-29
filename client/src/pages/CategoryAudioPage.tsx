@@ -8,15 +8,17 @@ import { Check, Mic, Music, Radio } from 'lucide-react'
 import { trackEvent } from '../lib/analytics'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/contactLinks'
 import faqContent from '../content/faq.json'
-import HeroPriceCta from '../components/HeroPriceCta'
+import { catalogSelection } from '../content/catalogSelection'
+import { getOneDayPrice } from '../utils/pricing'
 import { buildCategoryItemList } from '../lib/categoryStructuredData'
-import { buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
+import { buildAttributedBookingHref, buildAttributedBookingLinks, getLeadContext } from '../lib/leadAttribution'
 import { formatKitPrice, getKitPrices, jblKaraokeKits } from '../lib/jblKaraokeKits'
 import seoMeta from '../content/seoMeta.json'
 
 const pagePath = '/arenda-audiooborudovaniya-moskva'
 const pageUrl = `https://vozmimenya.ru${pagePath}`
 const karaokePath = '/arenda-karaoke-komplekta-moskva'
+const [speakerGuide] = catalogSelection[pagePath]
 
 export default function CategoryAudioPage() {
   const [page] = useState(1)
@@ -26,7 +28,9 @@ export default function CategoryAudioPage() {
   const { data: fullCatalog } = useEquipment({ limit: 200 })
   const items = fullCatalog?.data || []
   const microphones = items.find((item) => item.slug === 'mikrofony-jbl')
-  const kits = buildAttributedBookingLinks(jblKaraokeKits, 'karaoke-kit', getLeadContext(pageUrl))
+  const leadContext = getLeadContext(pageUrl)
+  const kits = buildAttributedBookingLinks(jblKaraokeKits, 'karaoke-kit', leadContext)
+  const otherAudio = data?.data.filter((item) => !speakerGuide.models.some((model) => model.slug === item.slug))
   const { title, description, h1 } = seoMeta[pagePath]
 
   // Прокручиваем к каталогу только по явной ссылке на #catalog: при обычном входе H1 и вводный текст остаются на экране.
@@ -96,22 +100,48 @@ export default function CategoryAudioPage() {
       />
 
       {/* Hero */}
-      <section className="bg-gradient-to-br from-[#1D4ED8] to-[#0F172A] text-white py-16 md:py-20">
+      <section className="bg-gradient-to-br from-[#1D4ED8] to-[#0F172A] text-white py-8 md:py-14">
         <div className="container mx-auto px-4">
           <div className="text-sm mb-4 text-blue-200">
             <Link to="/" className="hover:text-white">Главная</Link>
             <span className="mx-2">/</span>
             <span>Аренда аудиооборудования</span>
           </div>
-          <h1 className="text-white text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
+          <h1 className="text-white text-3xl md:text-5xl font-extrabold mb-3 leading-tight">
             {h1}
           </h1>
-          <p className="text-blue-100 text-lg max-w-2xl mb-8">
-            JBL PartyBox 320 и 710 для вечеринок, залов и дачи. Микрофоны для караоке,
-            поздравлений и съёмки можно добавить в ту же заявку.
+          <p className="mb-4 max-w-2xl text-sm text-blue-100 md:text-base">
+            Сравните колонки и выберите даты аренды. Для караоке можно добавить два микрофона.
           </p>
-          <HeroPriceCta slugs={['jbl-partybox-320', 'jbl-partybox-710']} bookingHref="/booking" source="category_audio_hero" />
-          <div className="flex flex-col sm:flex-row gap-3">
+
+          <ul aria-label="Выбор колонки JBL" className="mb-4 grid max-w-3xl grid-cols-2 gap-2 sm:gap-4">
+            {speakerGuide.models.map((model) => {
+              const item = items.find((entry) => entry.slug === model.slug)
+              const price = item ? getOneDayPrice(item.pricing, item.pricePerDay) : 0
+
+              return (
+                <li key={model.slug} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-white/20 bg-white/10 p-3 sm:p-4">
+                  <Link to={`/equipment/${model.slug}`} className="text-sm font-bold text-white underline decoration-blue-200/50 underline-offset-4 hover:decoration-white sm:text-base">
+                    {model.label}
+                  </Link>
+                  <p className="flex-1 text-xs leading-5 text-blue-100 sm:text-sm">{model.fit}</p>
+                  <p className="min-h-5 text-sm font-bold text-white">
+                    {price > 0 ? `от ${formatKitPrice.format(price)}/сутки` : null}
+                  </p>
+                  <Link
+                    to={buildAttributedBookingHref(model.slug, 'jbl-partybox', leadContext)}
+                    aria-label={`Выбрать даты для ${model.label}`}
+                    onClick={() => trackEvent('booking_click', { source: 'category_audio_hero', equipment: model.slug, page_path: pagePath })}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-2 text-center text-sm font-bold text-slate-900 hover:bg-blue-50 sm:px-4"
+                  >
+                    Выбрать даты
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+
+          <div className="flex flex-wrap gap-2 sm:gap-3">
             <a href={getTelegramUrl()} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('telegram_click', { source: 'category_audio_hero' })} className="btn bg-white text-primary hover:bg-blue-50 shadow-sm">
               Написать в Telegram
             </a>
@@ -120,6 +150,9 @@ export default function CategoryAudioPage() {
             </a>
             <a href="#catalog" className="btn border border-white/20 bg-white/10 text-white hover:bg-white/20">
               Каталог аудио
+            </a>
+            <a href={`tel:${CONTACT_PHONE}`} onClick={() => trackEvent('phone_click', { source: 'category_audio_hero' })} className="btn text-white hover:bg-white/10">
+              {CONTACT_PHONE_LABEL}
             </a>
           </div>
         </div>
@@ -164,7 +197,7 @@ export default function CategoryAudioPage() {
         </div>
       </section>
 
-      <CatalogSelectionGuide path={pagePath} equipment={data?.data} />
+      <CatalogSelectionGuide path={pagePath} equipment={otherAudio} />
 
       {/* Catalog */}
       <section id="catalog" className="py-12">
@@ -207,6 +240,9 @@ export default function CategoryAudioPage() {
               </Link>
               <Link to="/equipment/jbl-partybox-710" className="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold hover:bg-gray-800 transition-colors">
                 Смотреть PartyBox 710
+              </Link>
+              <Link to="/arenda-kolonki-dlya-vecherinki-moskva" className="px-4 py-2 bg-[#F8FAFC] text-gray-700 rounded-xl text-sm font-semibold border border-gray-100 hover:text-[#2563EB] transition-colors">
+                Колонка для вечеринки
               </Link>
               <Link to={karaokePath} className="px-4 py-2 bg-amber-400 text-slate-950 rounded-xl text-sm font-semibold hover:bg-amber-300 transition-colors">
                 Колонка + два микрофона

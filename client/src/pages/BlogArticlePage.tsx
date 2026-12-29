@@ -187,6 +187,9 @@ export default function BlogArticlePage() {
       }
     : null
   const rentalCta = getRentalCta(article.category)
+  const primaryRentalLabel = article.slug === 'kolonka-dlya-vecherinki-kakuyu-jbl-partybox-vzyat-v-arendu'
+    ? 'Аренда колонок JBL'
+    : rentalCta.primaryLabel
 
   return (
     <>
@@ -296,7 +299,7 @@ export default function BlogArticlePage() {
                     to={rentalCta.primaryHref}
                     className="inline-flex items-center justify-center px-5 py-3 bg-[#2563EB] text-white rounded-xl font-semibold hover:bg-[#1D4ED8] transition-colors text-sm"
                   >
-                    {rentalCta.primaryLabel}
+                    {primaryRentalLabel}
                   </Link>
                 </div>
               </div>

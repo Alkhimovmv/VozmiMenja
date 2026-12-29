@@ -1520,7 +1520,7 @@ function buildStaticRouteBody(route, meta, remoteData) {
       `<h2>Категории</h2>${linkList([
         { href: '/arenda-pylesosov-moskva', label: 'Пылесосы, Puzzi, WD5 и пароочистители' },
         { href: '/arenda-gopro-moskva', label: 'GoPro, Insta360 и DJI Osmo Pocket' },
-        { href: '/arenda-audiooborudovaniya-moskva', label: 'JBL PartyBox и микрофоны' },
+        { href: '/arenda-audiooborudovaniya-moskva', label: 'Аренда колонок JBL' },
       ])}`,
       articles.length ? `<h2>Гайды по выбору</h2>${linkList(articles.slice(0, 10))}` : '',
     ],

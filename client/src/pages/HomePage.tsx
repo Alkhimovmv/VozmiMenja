@@ -537,6 +537,13 @@ export default function HomePage() {
               )
             })}
           </div>
+          <Link
+            to="/arenda-audiooborudovaniya-moskva"
+            className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-xl border border-blue-100 bg-blue-50 px-4 text-sm font-bold text-blue-800 hover:bg-blue-100"
+          >
+            Аренда колонок JBL
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
