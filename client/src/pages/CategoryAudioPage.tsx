@@ -5,7 +5,7 @@ import EquipmentGrid from '../components/equipment/EquipmentGrid'
 import CatalogSelectionGuide from '../components/equipment/CatalogSelectionGuide'
 import SEO from '../components/SEO'
 import { Check, Mic, Music, Radio } from 'lucide-react'
-import { trackEvent } from '../lib/analytics'
+import { trackEvent, trackRentalModelDatesClick } from '../lib/analytics'
 import { CONTACT_PHONE, CONTACT_PHONE_LABEL, getTelegramUrl } from '../lib/contactLinks'
 import faqContent from '../content/faq.json'
 import { catalogSelection } from '../content/catalogSelection'
@@ -131,7 +131,10 @@ export default function CategoryAudioPage() {
                   <Link
                     to={buildAttributedBookingHref(model.slug, 'jbl-partybox', leadContext)}
                     aria-label={`Выбрать даты для ${model.label}`}
-                    onClick={() => trackEvent('booking_click', { source: 'category_audio_hero', equipment: model.slug, page_path: pagePath })}
+                    onClick={() => {
+                      trackRentalModelDatesClick(model.slug)
+                      trackEvent('booking_click', { source: 'category_audio_hero', equipment: model.slug, page_path: pagePath })
+                    }}
                     className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-2 text-center text-sm font-bold text-slate-900 hover:bg-blue-50 sm:px-4"
                   >
                     Выбрать даты

@@ -91,9 +91,23 @@ export function trackBookingJourney(source: string | undefined, stage: 'opened' 
   }
 }
 
-export function trackInsta360X5BookingSubmit(equipment: readonly { slug?: string }[]) {
-  if (equipment.some((item) => item.slug === 'insta360-x5')) {
-    trackEvent('vm_insta360_x5_booking_submitted')
+const rentalGoalModels = new Map([
+  ['insta360-x5', 'insta360_x5'],
+  ['jbl-partybox-320', 'jbl_partybox_320'],
+  ['jbl-partybox-710', 'jbl_partybox_710'],
+  ['karcher-puzzi-8-1', 'puzzi_8_1'],
+  ['karcher-puzzi-10-1', 'puzzi_10_1'],
+])
+
+export function trackRentalModelDatesClick(slug: string) {
+  const model = rentalGoalModels.get(slug)
+  if (model) trackEvent(`vm_${model}_dates_click`)
+}
+
+export function trackRentalModelBookingSubmit(equipment: readonly { slug?: string }[]) {
+  for (const slug of new Set(equipment.map((item) => item.slug))) {
+    const model = slug && rentalGoalModels.get(slug)
+    if (model) trackEvent(`vm_${model}_booking_submitted`)
   }
 }
 

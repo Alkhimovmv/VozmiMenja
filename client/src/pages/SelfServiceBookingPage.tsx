@@ -8,7 +8,7 @@ import 'react-datepicker/dist/react-datepicker.css'
 import SEO from '../components/SEO'
 import { useCreateBooking, useEquipment, usePublicOffices } from '../hooks/useEquipment'
 import { calculateBillableRentalDays } from '../utils/pricing'
-import { trackBookingFunnelStage, trackBookingJourney, trackEvent, trackInsta360X5BookingSubmit } from '../lib/analytics'
+import { trackBookingFunnelStage, trackBookingJourney, trackEvent, trackRentalModelBookingSubmit } from '../lib/analytics'
 import { resolveBookingJourney } from '../lib/bookingJourney.js'
 import { getApiErrorMessage } from '../lib/apiError'
 import { getLeadContext } from '../lib/contactLinks'
@@ -434,7 +434,7 @@ export default function SelfServiceBookingPage() {
         total_price: totalPrice,
         total_days: rentalDays,
       })
-      trackInsta360X5BookingSubmit(selectedEquipmentItems)
+      trackRentalModelBookingSubmit(selectedEquipmentItems)
       trackBookingFunnelStage('booking_submitted', { equipmentId: selectedEquipment.id })
       trackBookingJourney(bookingJourney, 'dates_selected')
       trackBookingJourney(bookingJourney, 'submitted')
