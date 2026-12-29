@@ -5,6 +5,7 @@ declare global {
     dataLayer?: unknown[]
     gtag?: (command: 'event', eventName: string, params?: AnalyticsParams) => void
     ym?: (counterId: number, action: 'reachGoal', target: string, params?: AnalyticsParams) => void
+    __vmIsMetrikaDebugSession?: () => boolean
   }
 }
 
@@ -111,11 +112,15 @@ export function trackRentalModelBookingSubmit(equipment: readonly { slug?: strin
   }
 }
 
+export function isMetrikaDebugSession() {
+  return typeof window !== 'undefined' && window.__vmIsMetrikaDebugSession?.() === true
+}
+
 export function trackEvent(eventName: string, params: AnalyticsParams = {}) {
   window.dataLayer?.push({ event: eventName, ...params })
   window.gtag?.('event', eventName, params)
 
-  if (YM_COUNTER_ID) {
+  if (YM_COUNTER_ID && !isMetrikaDebugSession()) {
     window.ym?.(YM_COUNTER_ID, 'reachGoal', eventName, params)
   }
 }

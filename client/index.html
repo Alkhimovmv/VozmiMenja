@@ -73,9 +73,25 @@
 
     <!-- Analytics: Загружаются после основного контента для оптимизации LCP -->
     <script type="text/javascript">
+      (function() {
+        var key = 'vm_metrika_debug_session';
+        var excluded = false;
+        window.__vmIsMetrikaDebugSession = function() {
+          if (excluded) return true;
+          excluded = new URLSearchParams(window.location.search).has('_ym_debug');
+          try {
+            if (excluded) window.sessionStorage.setItem(key, '1');
+            else excluded = window.sessionStorage.getItem(key) === '1';
+          } catch { /* The current page still honors the debug parameter. */ }
+          return excluded;
+        };
+        // Remember the initial URL before the booking flow changes it.
+        window.__vmIsMetrikaDebugSession();
+      })();
+
       window.__vmMetrikaLoaded = false;
       window.__vmLoadMetrika = function() {
-        if (window.__vmMetrikaLoaded) return;
+        if (window.__vmMetrikaLoaded || window.__vmIsMetrikaDebugSession()) return;
         window.__vmMetrikaLoaded = true;
 
         (function(m,e,t,r,i,k,a){
